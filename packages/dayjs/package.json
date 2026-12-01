@@ -32,7 +32,9 @@
     "README.md",
     "LICENSE"
   ],
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/index.js"
+  ],
   "scripts": {
     "build": "tsup",
     "test": "vitest run"

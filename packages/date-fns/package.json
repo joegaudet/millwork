@@ -24,6 +24,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./tz": {
+      "types": "./dist/tz.d.ts",
+      "default": "./dist/tz.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
