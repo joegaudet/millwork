@@ -10,6 +10,9 @@ export interface DecimalParts {
   scale: number
 }
 
+/** The largest exponent that a decimal string can have. A larger one makes huge numbers. */
+const MAX_EXPONENT = 1000
+
 const PLAIN = /^([+-]?)(\d+)(?:\.(\d+))?$/
 const WITH_EXPONENT = /^([+-]?)(\d+)?(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/
 
@@ -20,8 +23,12 @@ export function parseDecimalParts(text: string, exponent = false): DecimalParts 
   if (!match || (whole === '' && fraction === '')) {
     throw new TypeError(`not a decimal: ${JSON.stringify(text)}`)
   }
+  const shift = Number.parseInt(power, 10)
+  if (Math.abs(shift) > MAX_EXPONENT) {
+    throw new TypeError(`decimal exponent is larger than ${MAX_EXPONENT}: ${JSON.stringify(text)}`)
+  }
   let coefficient = BigInt(`${sign === '-' ? '-' : ''}${whole || '0'}${fraction}`)
-  let scale = fraction.length - Number.parseInt(power, 10)
+  let scale = fraction.length - shift
   if (scale < 0) {
     coefficient *= 10n ** BigInt(-scale)
     scale = 0

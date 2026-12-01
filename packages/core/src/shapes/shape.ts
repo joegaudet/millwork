@@ -391,24 +391,34 @@ function reconcile(spec: Spec, next: unknown, remote: unknown): unknown {
     return out
   }
   if (spec.kind === 'array' && is.array(next) && is.array(remote)) {
+    const nextKeys = memberKeys(spec, next)
+    const remoteKeys = memberKeys(spec, remote)
     return next.map((item, i) => {
-      const index = spec.key ? indexIn(remote, spec, memberKey(spec, item, i)) : i
+      const index = remoteKeys.indexOf(nextKeys[i]!)
       return index === -1 ? item : reconcile(spec.of, item, remote[index])
     })
   }
   return next
 }
 
-function memberKey(spec: Spec & { kind: 'array' }, raw: unknown, index: number): string {
-  return spec.key ? String(get(raw, spec.key)) : String(index)
+/**
+ * The key of each member: its `key` field, or its index when the array has no key. A member
+ * with a missing or duplicate key uses its index too, with a NUL prefix so that it is not
+ * equal to a real key. Then two members never share one node.
+ */
+function memberKeys(spec: Spec & { kind: 'array' }, list: readonly unknown[]): string[] {
+  const field = spec.key
+  if (!field) return list.map((_, i) => String(i))
+  const values = list.map(item => get(item, field))
+  const counts = new Map<string, number>()
+  for (const value of values) counts.set(String(value), (counts.get(String(value)) ?? 0) + 1)
+  return values.map((value, i) =>
+    is.nullOrUndefined(value) || counts.get(String(value))! > 1 ? `\u0000${i}` : String(value),
+  )
 }
 
 function indexIn(list: readonly unknown[], spec: Spec & { kind: 'array' }, key: string): number {
-  if (!spec.key) {
-    const index = Number(key)
-    return Number.isInteger(index) && index >= 0 && index < list.length ? index : -1
-  }
-  return list.findIndex((item, i) => memberKey(spec, item, i) === key)
+  return memberKeys(spec, list).indexOf(key)
 }
 
 /** One change between the remote raw value and the local raw value. */
@@ -443,8 +453,8 @@ function diff(spec: Spec, remote: unknown, local: unknown, path: string[], out: 
     return
   }
   if (!is.array(remote) || !is.array(local)) return void set()
-  const remoteKeys = remote.map((item, i) => memberKey(spec, item, i))
-  const localKeys = local.map((item, i) => memberKey(spec, item, i))
+  const remoteKeys = memberKeys(spec, remote)
+  const localKeys = memberKeys(spec, local)
   remote.forEach((item, i) => {
     if (!localKeys.includes(remoteKeys[i]!)) {
       out.push({ kind: 'remove', path: [...path, remoteKeys[i]!], from: item, to: undefined })
@@ -641,7 +651,8 @@ export class Slot {
     if (spec.kind === 'array') {
       if (this.#array && this.#array.raw === raw) return this.#array.value
       const list = is.array(raw) ? raw : []
-      const members = list.map((item, i) => this.#member(spec, item, i))
+      const keys = memberKeys(spec, list)
+      const members = list.map((item, i) => this.#member(spec, item, keys[i]!))
       const value = ShapeArray.from(members) as ShapeArray<Structured>
       setup(value, this.#binding, spec)
       Object.freeze(value)
@@ -657,8 +668,7 @@ export class Slot {
     return reconcile(this.#spec, toRaw(this.#spec, value), this.#binding.remote())
   }
 
-  #member(spec: Spec & { kind: 'array' }, raw: unknown, index: number): unknown {
-    const key = memberKey(spec, raw, index)
+  #member(spec: Spec & { kind: 'array' }, raw: unknown, key: string): unknown {
     const binding: Binding = {
       read: () => {
         const list = this.#binding.read()
@@ -962,7 +972,8 @@ export class ShapeArray<T> extends Array<T> implements Tracked {
     if (is.string(member)) return indexIn(list, this.#spec, member)
     const at = this.indexOf(member as T)
     if (at === -1 || !this.#spec.key) return at
-    return indexIn(list, this.#spec, String(get(rawOf(member as Shape), this.#spec.key)))
+    // The member reads its own element of the current list, so find that element.
+    return list.indexOf(rawOf(member as Shape))
   }
 
   #edit(change: (list: unknown[]) => void): void {

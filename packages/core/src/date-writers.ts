@@ -45,17 +45,23 @@ export function formatDuration(fields: DurationFields): string {
     throw new RangeError('a duration with mixed signs has no ISO 8601 form')
   }
   const f = (n: number | undefined) => Math.abs(n ?? 0)
-  const subsecond =
-    f(fields.milliseconds) * 1e6 + f(fields.microseconds) * 1e3 + f(fields.nanoseconds)
-  const seconds = f(fields.seconds) + Math.floor(subsecond / 1e9)
+  // Whole seconds, and the rest in whole nanoseconds: no exponent and no float noise.
+  const whole = Math.floor(f(fields.seconds))
+  const nanos = Math.round(
+    (f(fields.seconds) - whole) * 1e9 +
+      f(fields.milliseconds) * 1e6 +
+      f(fields.microseconds) * 1e3 +
+      f(fields.nanoseconds),
+  )
+  const seconds = whole + Math.floor(nanos / 1e9)
+  const subsecond = nanos % 1e9
   const part = (n: number, unit: string) => (n === 0 ? '' : `${n}${unit}`)
   const date =
     part(f(fields.years), 'Y') +
     part(f(fields.months), 'M') +
     part(f(fields.weeks), 'W') +
     part(f(fields.days), 'D')
-  const secondsText =
-    seconds === 0 && subsecond % 1e9 === 0 ? '' : `${seconds}${fraction(subsecond % 1e9)}S`
+  const secondsText = seconds === 0 && subsecond === 0 ? '' : `${seconds}${fraction(subsecond)}S`
   const time = part(f(fields.hours), 'H') + part(f(fields.minutes), 'M') + secondsText
   if (date === '' && time === '') return 'PT0S'
   return `${negative ? '-' : ''}P${date}${time === '' ? '' : `T${time}`}`
@@ -82,12 +88,13 @@ export function durationMilliseconds(fields: DurationFields): number {
 }
 
 /**
- * Compares two durations. Years, months and weeks have no fixed length, so they must be the
- * same. The other units compare by their length, with a day as 24 hours: `PT1H` equals `PT60M`.
+ * Compares two durations. Years, months, weeks and days have no fixed length (a day is not
+ * always 24 hours across a DST change), so they must be the same. The other units compare by
+ * their length: `PT1H` equals `PT60M`, but `P1D` does not equal `PT24H`.
  */
 export function sameDuration(a: DurationFields, b: DurationFields): boolean {
-  const calendar = ({ years = 0, months = 0, weeks = 0, ...rest }: DurationFields) => ({
-    key: `${years},${months},${weeks}`,
+  const calendar = ({ years = 0, months = 0, weeks = 0, days = 0, ...rest }: DurationFields) => ({
+    key: `${years},${months},${weeks},${days}`,
     ms: durationMilliseconds(rest),
   })
   const x = calendar(a)

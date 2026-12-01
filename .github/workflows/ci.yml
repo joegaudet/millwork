@@ -68,6 +68,41 @@ jobs:
       # The Ember app runs its QUnit suite in the runner's preinstalled Chrome.
       - run: pnpm --filter example-${{ matrix.example }} test
 
+  warp-drive-latest:
+    # The adapter uses `storeFor`, which is not public WarpDrive API. This job finds a WarpDrive
+    # release that removes or changes it before users do. `latest` must pass. The prerelease
+    # (`canary`, the current 5.x alpha) only warns.
+    name: unit (latest WarpDrive${{ matrix.prerelease && ', prerelease' || '' }})
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.prerelease }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tag: latest
+            prerelease: false
+          - tag: canary
+            prerelease: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Pin WarpDrive to the newest version on the ${{ matrix.tag }} dist-tag
+        run: |
+          version=$(npm view @warp-drive/core@${{ matrix.tag }} version)
+          echo "WarpDrive $version"
+          cat >> pnpm-workspace.yaml <<YAML
+            '@warp-drive/core': $version
+            '@warp-drive/json-api': $version
+            '@warp-drive/legacy': $version
+          YAML
+          pnpm install --no-frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+
   floors:
     # Each adapter's peer range is a promise about its lowest version too; this is the only
     # place that promise is checked.

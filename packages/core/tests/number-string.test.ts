@@ -10,6 +10,12 @@ test('number-string reads the special tokens', () => {
   expect(numberString.serialize(Number.NaN)).toBe('NaN')
 })
 
+test('number-string keeps the sign of -0', () => {
+  expect(numberString.serialize(-0)).toBe('-0')
+  expect(Object.is(numberString.hydrate('-0'), -0)).toBe(true)
+  expect(numberString.serialize(0)).toBe('0')
+})
+
 conformance(numberString, {
   samples: [
     { raw: '42' },

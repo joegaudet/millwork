@@ -56,11 +56,14 @@ export interface InvalidReport {
 /** A function that gets the report for a raw value that a codec could not hydrate. */
 export type InvalidHandler = (report: InvalidReport) => void
 
+// The default report forgets old raw values at this size, so its memory stays small.
+const WARNED_LIMIT = 1000
 const warned = new Set<string>()
 
 const warnOnce: InvalidHandler = ({ codec, raw, error }) => {
   const key = `${codec}\u0000${safeString(raw)}`
   if (warned.has(key)) return
+  if (warned.size >= WARNED_LIMIT) warned.clear()
   warned.add(key)
   console.warn(
     `[millwork] ${codec}: cannot hydrate ${safeString(raw)}; the field is undefined.`,

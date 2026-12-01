@@ -23,5 +23,6 @@ export const numberString = defineCodec<string | number, number>({
     if (is.string(raw) && Object.hasOwn(TOKENS, raw)) return TOKENS[raw] as number
     return is.string(raw) && NUMBER.test(raw) ? Number(raw) : fail('not a number string')
   },
-  format: value => String(value),
+  // `String(-0)` is `"0"`, so -0 is written by hand.
+  format: value => (Object.is(value, -0) ? '-0' : String(value)),
 })

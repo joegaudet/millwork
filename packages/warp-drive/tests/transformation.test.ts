@@ -204,3 +204,46 @@ describe('a Value class as a record field', () => {
     expect(list.prices[1]?.label).toBe('b')
   })
 })
+
+describe('the memo key (ADR 0008)', () => {
+  test('two fields with no options do not share a value', () => {
+    const store = polaris([
+      polarisDefaults({
+        type: 'memo-thing',
+        fields: [
+          { kind: 'field', name: 'a', type: 'decimal' },
+          { kind: 'field', name: 'b', type: 'number-string' },
+          { kind: 'array', name: 'xs', type: 'decimal' },
+          { kind: 'array', name: 'ys', type: 'number-string' },
+        ],
+      }),
+    ])
+    const thing = push<{ a: Decimal; b: number; xs: Decimal[]; ys: number[] }>(
+      store,
+      resource('memo-thing', '1', { a: '12.5', b: '12.5', xs: ['12.5'], ys: ['12.5'] }),
+    )
+    expect(thing.a.toString()).toBe('12.5')
+    expect(thing.b).toBe(12.5)
+    expect(thing.a).toBe(thing.a)
+    expect(thing.xs[0]!.toString()).toBe('12.5')
+    expect(thing.ys[0]).toBe(12.5)
+  })
+
+  test('hand-written options with no field do not share a value', () => {
+    const store = polaris([
+      polarisDefaults({
+        type: 'memo-other',
+        fields: [
+          { kind: 'field', name: 'a', type: 'percent', options: { unit: 'percent' } },
+          { kind: 'field', name: 'b', type: 'percent', options: { unit: 'fraction' } },
+        ],
+      }),
+    ])
+    const thing = push<{ a: unknown; b: unknown }>(
+      store,
+      resource('memo-other', '1', { a: 50, b: 50 }),
+    )
+    expect(thing.a).not.toEqual(thing.b)
+    expect(thing.a).toBe(thing.a)
+  })
+})

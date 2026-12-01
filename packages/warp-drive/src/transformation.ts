@@ -10,7 +10,8 @@ import {
   type StructuredClass,
   type Value,
 } from '@millwork-ts/core'
-import { recordIdentifierFor, storeFor, type Store } from '@warp-drive/core'
+import * as warpDrive from '@warp-drive/core'
+import { recordIdentifierFor, type Store } from '@warp-drive/core'
 import { checkout as checkoutRecord, type Transformation } from '@warp-drive/core/reactive'
 import type { Value as JsonValue } from '@warp-drive/core/types/json/raw'
 import { Type } from '@warp-drive/core/types/symbols'
@@ -22,6 +23,19 @@ type Options = Record<string, unknown> | null | undefined
 function fieldName(options: Options): string {
   const name = options?.['field']
   return is.string(name) ? name : ''
+}
+
+// ADR 0008: the memo key is the Transformation name and the field. With no `options.field`,
+// the options object stands for the field: one id for each options object. With no options,
+// only the name is left; the same codec with no options and the same raw gives the same value.
+const optionIds = new WeakMap<object, number>()
+let nextOptionId = 0
+function memoKey(name: string, options: Options): string {
+  const field = fieldName(options)
+  if (field || !options) return `${name}\u0000${field}`
+  let id = optionIds.get(options)
+  if (is.undefined(id)) optionIds.set(options, (id = ++nextOptionId))
+  return `${name}\u0001${id}`
 }
 
 // The codec options are the field options without `field`. One copy for each options object.
@@ -50,7 +64,18 @@ function learn(record: object): void {
   storeOf(record)
 }
 
+// `storeFor` is not public WarpDrive API, so a new WarpDrive version can remove it. The
+// namespace import gives `undefined` then (a named import fails to link), and the read
+// gives a clear error.
+const { storeFor } = warpDrive as Partial<typeof warpDrive>
+
 function storeOf(record: object): Store | undefined {
+  if (!is.function(storeFor)) {
+    throw new Error(
+      '[millwork] @warp-drive/core has no "storeFor" export. This WarpDrive version is not ' +
+        'supported by @millwork-ts/warp-drive: use a WarpDrive version in its peer range.',
+    )
+  }
   const key = recordIdentifierFor(record)
   const store = storeFor(record, true)
   if (store) {
@@ -86,14 +111,14 @@ function remoteAttr(record: object, field: string, required = false): unknown {
 // same reference. A new raw value (a push, even with equal JSON) gives a new value.
 const memo = new WeakMap<object, Map<string, { raw: unknown; value: unknown }>>()
 
-function remember(record: object, field: string, raw: unknown, make: () => unknown): unknown {
+function remember(record: object, key: string, raw: unknown, make: () => unknown): unknown {
   learn(record)
   let fields = memo.get(record)
   if (!fields) memo.set(record, (fields = new Map()))
-  const hit = fields.get(field)
+  const hit = fields.get(key)
   if (hit && hit.raw === raw) return hit.value
   const value = make()
-  fields.set(field, { raw, value })
+  fields.set(key, { raw, value })
   return value
 }
 
@@ -106,12 +131,12 @@ const elements = new WeakMap<
   Map<string, { objects: WeakMap<object, unknown>; primitives: Map<unknown, unknown> }>
 >()
 
-function rememberElement(record: object, field: string, raw: unknown, make: () => unknown) {
+function rememberElement(record: object, key: string, raw: unknown, make: () => unknown) {
   learn(record)
   let fields = elements.get(record)
   if (!fields) elements.set(record, (fields = new Map()))
-  let slots = fields.get(field)
-  if (!slots) fields.set(field, (slots = { objects: new WeakMap(), primitives: new Map() }))
+  let slots = fields.get(key)
+  if (!slots) fields.set(key, (slots = { objects: new WeakMap(), primitives: new Map() }))
   if (is.object(raw)) {
     if (!slots.objects.has(raw)) slots.objects.set(raw, make())
     return slots.objects.get(raw)
@@ -154,8 +179,9 @@ export function transformation<Raw, V, O>(
   return {
     [Type]: name,
     hydrate: (raw, options, record) =>
-      remember(record, fieldName(options), raw, () => loose.hydrate(raw, codecOptions(options))) as
-        V | undefined,
+      remember(record, memoKey(name, options), raw, () =>
+        loose.hydrate(raw, codecOptions(options)),
+      ) as V | undefined,
     serialize(value, options, record) {
       const own = codecOptions(options)
       const raw = loose.serialize(value, own)
@@ -173,7 +199,7 @@ export function elementTransformation<Raw, V, O>(
   return {
     [Type]: `array:${name}`,
     hydrate: (raw, options, record) =>
-      rememberElement(record, fieldName(options), raw, () =>
+      rememberElement(record, memoKey(name, options), raw, () =>
         loose.hydrate(raw, codecOptions(options)),
       ) as V | undefined,
     serialize: (value, options) => loose.serialize(value, codecOptions(options)) as JsonValue,

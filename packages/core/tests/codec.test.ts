@@ -47,6 +47,15 @@ test('the default report is one console warning for each codec and raw value', (
   warn.mockRestore()
 })
 
+test('the default report forgets old raw values after 1000, so its memory stays small', () => {
+  onInvalid(undefined)
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  for (let i = 0; i <= 1000; i++) count.hydrate(`cap${i}`)
+  count.hydrate('cap0')
+  expect(warn).toHaveBeenCalledTimes(1002)
+  warn.mockRestore()
+})
+
 test('serialize is strict: a value of the wrong type throws', () => {
   expect(() => count.serialize('3' as unknown as number)).toThrow(TypeError)
 })

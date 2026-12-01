@@ -24,6 +24,14 @@ ADR 0002 keys the memo by record and field. Two items were open:
 - A new raw reference always gives a new value, also when the JSON is equal. Millwork does not
   compare with `equals` on read.
 
+- The memo key is the Transformation name and the field name (`options.field`). Two fields
+  with the same raw value and different Transformations never share a value.
+- A field with no `options.field` (no options, or options that you write by hand) is keyed by
+  its options object. WarpDrive gives the same options object on each read, so the memo stays.
+  With no options at all, the key is the Transformation name only. This is correct: the same
+  codec with no options gives an equal value for the same raw value. We did not skip the memo
+  for these fields, because then `record.a === record.a` is false.
+
 ## Consequences
 
 - `record.total === record.total`, and `record.prices[0] === record.prices[0]`.

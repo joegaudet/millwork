@@ -29,6 +29,18 @@ describe('temporal codecs', () => {
     expect(temporal.duration.hydrate('PT1H')).toBeInstanceOf(Temporal.Duration)
   })
 
+  test('duration equals compares days per unit: P1D is not PT24H', () => {
+    const day = temporal.duration.hydrate('P1D')!
+    expect(temporal.duration.equals(day, temporal.duration.hydrate('PT24H')!)).toBe(false)
+    expect(temporal.duration.equals(day, temporal.duration.hydrate('P1D')!)).toBe(true)
+    expect(
+      temporal.duration.equals(
+        temporal.duration.hydrate('PT1H')!,
+        temporal.duration.hydrate('PT60M')!,
+      ),
+    ).toBe(true)
+  })
+
   test('the interval is a frozen { start, end } of Instants', () => {
     const value = temporal.interval.hydrate('2026-12-01T14:30:00Z/PT1H')
     expect(Object.isFrozen(value)).toBe(true)

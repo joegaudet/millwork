@@ -61,6 +61,13 @@ describe('date-fns codecs', () => {
     )
   })
 
+  test('a duration with a small or inexact fraction of a second round trips', () => {
+    for (const text of ['PT0.0000001S', 'PT0.123456789S', 'PT1.1S']) {
+      expect(main.duration.serialize(main.duration.hydrate(text)!)).toBe(text)
+    }
+    expect(main.duration.serialize({ seconds: 0.1 + 0.2 })).toBe('PT0.3S')
+  })
+
   test('the duration is a frozen date-fns Duration object', () => {
     expect(main.duration.hydrate('P1Y2M3DT4H5M6.5S')).toEqual({
       years: 1,

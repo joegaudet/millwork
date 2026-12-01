@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
-import { Decimal, decimal } from '../src/index.js'
+import { Decimal, decimal, onInvalid } from '../src/index.js'
 import { conformance } from './conformance.js'
 
 describe('Decimal', () => {
@@ -55,4 +55,23 @@ conformance(decimal, {
     { raw: '1.5', options: { scale: 3 }, canonical: '1.500' },
   ],
   bad: ['abc', '', '1.2.3', '1,5', Number.POSITIVE_INFINITY, true, {}],
+})
+
+describe('a huge exponent is bad input', () => {
+  test('hydrate gives undefined fast and reports it; |exponent| up to 1000 is fine', () => {
+    const report = vi.fn()
+    onInvalid(report)
+    try {
+      const start = performance.now()
+      expect(decimal.hydrate('1e5000000')).toBeUndefined()
+      expect(decimal.hydrate('1e-200000000')).toBeUndefined()
+      expect(decimal.hydrate('1E+1001')).toBeUndefined()
+      expect(performance.now() - start).toBeLessThan(100)
+      expect(report).toHaveBeenCalledTimes(3)
+      expect(decimal.hydrate('1e1000')?.toString()).toBe(`1${'0'.repeat(1000)}`)
+      expect(decimal.hydrate('1e-1000')?.toString()).toBe(`0.${'0'.repeat(999)}1`)
+    } finally {
+      onInvalid(undefined)
+    }
+  })
 })

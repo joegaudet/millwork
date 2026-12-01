@@ -221,8 +221,8 @@ export const yearMonth: Codec<string, Dayjs> = plain(
 
 /**
  * ISO 8601 or a number ↔ a dayjs `Duration`. The `unit` option is `'iso'` (default), `'s'` or
- * `'ms'`. Each unit is kept on the wire. `equals` compares years, months and weeks per unit and
- * the rest by length.
+ * `'ms'`. Each unit is kept on the wire. `equals` compares years, months, weeks and days per
+ * unit and the rest by length.
  */
 export const duration: Codec<string | number, Duration, { unit?: 'iso' | 's' | 'ms' } | undefined> =
   defineCodec<string | number, Duration, { unit?: 'iso' | 's' | 'ms' } | undefined>({

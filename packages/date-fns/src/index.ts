@@ -125,8 +125,8 @@ export const epoch: Codec<number | string, Date, { unit?: EpochUnit } | undefine
 
 /**
  * ISO 8601 or a number ↔ a frozen date-fns `Duration` object. The `unit` option is `'iso'`
- * (default), `'s'` or `'ms'`. Parts of a second go in `seconds`. `equals` compares years, months
- * and weeks per unit and the rest by length.
+ * (default), `'s'` or `'ms'`. Parts of a second go in `seconds`. `equals` compares years, months,
+ * weeks and days per unit and the rest by length.
  */
 export const duration: Codec<
   string | number,

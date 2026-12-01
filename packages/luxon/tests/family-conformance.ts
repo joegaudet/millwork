@@ -227,7 +227,7 @@ export function familyConformance(family: AnyFamily, traits: FamilyTraits): void
           { raw: 1500, options: unit('ms') },
           { raw: -60, options: unit('s') },
           { raw: 'PT1H', options: unit('s'), canonical: 3600 },
-          { raw: 'P1D', options: unit('ms'), canonical: 86_400_000 },
+          { raw: 'PT24H', options: unit('ms'), canonical: 86_400_000 },
         ],
         ['P', 'PT', '1H', 'P1.5D', '', true],
       )
@@ -241,7 +241,7 @@ export function familyConformance(family: AnyFamily, traits: FamilyTraits): void
       test('equals compares calendar units per unit and the rest by length', () => {
         const eq = (a: unknown, b: unknown) => codec.equals(codec.hydrate(a), codec.hydrate(b))
         expect(eq('PT1H', 'PT60M')).toBe(true)
-        expect(eq('P1D', 'PT24H')).toBe(true)
+        expect(eq('P1D', 'PT24H')).toBe(false)
         expect(eq('PT1H', 'PT61M')).toBe(false)
         expect(eq('P1M', 'P30D')).toBe(false)
         expect(eq('P1Y', 'P12M')).toBe(false)

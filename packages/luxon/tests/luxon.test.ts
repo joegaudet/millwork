@@ -83,5 +83,8 @@ describe('luxon codecs', () => {
 
   test('weeks stay weeks', () => {
     expect(luxon.duration.serialize(luxon.duration.hydrate('P2W'))).toBe('P2W')
+    const day = luxon.duration.hydrate('P1D')!
+    expect(luxon.duration.equals(day, luxon.duration.hydrate('PT24H')!)).toBe(false)
+    expect(luxon.duration.equals(day, luxon.duration.hydrate('P1D')!)).toBe(true)
   })
 })

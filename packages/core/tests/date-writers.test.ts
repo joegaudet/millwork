@@ -47,6 +47,14 @@ describe('duration writers', () => {
     expect(() => formatDuration({ days: 1, hours: -1 })).toThrow(RangeError)
   })
 
+  test('formatDuration writes fractional seconds with no exponent, to the nanosecond', () => {
+    expect(formatDuration({ seconds: 1e-7 })).toBe('PT0.0000001S')
+    expect(formatDuration({ seconds: 0.1 + 0.2 })).toBe('PT0.3S')
+    expect(formatDuration({ seconds: 12_345.678 })).toBe('PT12345.678S')
+    expect(formatDuration({ seconds: 0.9999999999 })).toBe('PT1S')
+    expect(formatDuration({ seconds: -1.5 })).toBe('-PT1.5S')
+  })
+
   test('durationMilliseconds needs fixed units', () => {
     expect(durationMilliseconds({ days: 1, seconds: 1 })).toBe(86_401_000)
     expect(() => durationMilliseconds({ months: 1 })).toThrow(RangeError)
@@ -55,6 +63,11 @@ describe('duration writers', () => {
   test('sameDuration compares fixed units by length', () => {
     expect(sameDuration({ hours: 1 }, { minutes: 60 })).toBe(true)
     expect(sameDuration({ months: 1 }, { days: 30 })).toBe(false)
+  })
+
+  test('sameDuration compares days per unit: a day is not always 24 hours (DST)', () => {
+    expect(sameDuration({ days: 1 }, { hours: 24 })).toBe(false)
+    expect(sameDuration({ days: 1, hours: 1 }, { days: 1, minutes: 60 })).toBe(true)
   })
 
   test('writeDuration and readDuration use iso, s or ms', () => {

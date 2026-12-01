@@ -210,8 +210,8 @@ export const yearMonth: Codec<string, Temporal.PlainYearMonth> = defineCodec({
 
 /**
  * ISO 8601 or a number ↔ `Temporal.Duration`. The `unit` option is `'iso'` (default), `'s'` or
- * `'ms'`. Each unit is kept on the wire. `equals` compares years, months and weeks per unit and
- * the rest by length: `PT1H` equals `PT60M`, but `P1M` is not `P30D`.
+ * `'ms'`. Each unit is kept on the wire. `equals` compares years, months, weeks and days per
+ * unit and the rest by length: `PT1H` equals `PT60M`, but `P1M` is not `P30D`.
  */
 export const duration: Codec<
   string | number,

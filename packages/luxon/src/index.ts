@@ -209,8 +209,8 @@ export const yearMonth: Codec<string, DateTime> = plain(
 
 /**
  * ISO 8601 or a number ↔ a luxon `Duration`. The `unit` option is `'iso'` (default), `'s'` or
- * `'ms'`. Each unit is kept on the wire. `equals` compares years, months and weeks per unit and
- * the rest by length: `PT1H` equals `PT60M`, but `P1M` is not `P30D`.
+ * `'ms'`. Each unit is kept on the wire. `equals` compares years, months, weeks and days per
+ * unit and the rest by length: `PT1H` equals `PT60M`, but `P1M` is not `P30D`.
  */
 export const duration: Codec<string | number, Duration, { unit?: 'iso' | 's' | 'ms' } | undefined> =
   defineCodec<string | number, Duration, { unit?: 'iso' | 's' | 'ms' } | undefined>({

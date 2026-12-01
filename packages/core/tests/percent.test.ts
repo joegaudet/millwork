@@ -1,6 +1,6 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 
-import { Decimal, Percent, percent } from '../src/index.js'
+import { Decimal, Percent, onInvalid, percent } from '../src/index.js'
 import { conformance } from './conformance.js'
 
 test('percent exposes the value as an exact fraction', () => {
@@ -26,4 +26,18 @@ conformance(percent, {
     { raw: '12.50', options: { unit: 'percent', as: 'string' } },
   ],
   bad: ['abc', '', '7.5%', Number.NaN, {}],
+})
+
+test('a huge exponent is bad input: hydrate gives undefined fast and reports it', () => {
+  const report = vi.fn()
+  onInvalid(report)
+  try {
+    const start = performance.now()
+    expect(percent.hydrate('1e5000000')).toBeUndefined()
+    expect(percent.hydrate('1e-200000000', { unit: 'percent' })).toBeUndefined()
+    expect(performance.now() - start).toBeLessThan(100)
+    expect(report).toHaveBeenCalledTimes(2)
+  } finally {
+    onInvalid(undefined)
+  }
 })
