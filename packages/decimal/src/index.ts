@@ -54,7 +54,7 @@ export function decimalCodec<T extends DecimalLike>(
 }
 
 // A finite decimal: no `NaN`, `Infinity`, hex or binary forms.
-const NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i
+const NUMBER = /^[-+]?(\d+(?:\.\d*)?|\.\d+)(e[-+]?\d+)?$/i
 
 function isString(input: unknown): input is string {
   return Object.prototype.toString.call(input) === '[object String]'

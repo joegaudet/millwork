@@ -9,8 +9,10 @@ export interface BytesOptions {
   encoding?: 'base64' | 'base64url' | 'hex'
 }
 
-const BASE64 = /^(?:[A-Za-z\d+/]{4})*(?:[A-Za-z\d+/]{2}==|[A-Za-z\d+/]{3}=)?$/
-const BASE64URL = /^[A-Za-z\d_-]*$/
+// Linear checks: no nested groups, so no backtracking and no deep recursion on long input.
+// `length % 4` checks the padding.
+const BASE64 = /^[A-Za-z\d+/]*={0,2}$/
+const BASE64URL = /^[A-Za-z\d_-]*={0,2}$/
 const HEX = /^(?:[\da-fA-F]{2})*$/
 
 // The TC39 base64 methods, where the runtime has them (not Node 22).
@@ -50,12 +52,16 @@ export const bytes = defineCodec<string, Uint8Array, BytesOptions | undefined>({
         if (!HEX.test(raw)) fail('bytes: not hex')
         return Uint8Array.from(raw.match(/../g) ?? [], pair => Number.parseInt(pair, 16))
       case 'base64url': {
-        const text = raw.replace(/=+$/, '')
-        if (!BASE64URL.test(text) || text.length % 4 === 1) fail('bytes: not base64url')
+        // Padding is optional; when it is there, it must fill the last group of 4.
+        const text = raw.endsWith('=') ? raw.slice(0, raw.indexOf('=')) : raw
+        const padded = text.length !== raw.length
+        if (!BASE64URL.test(raw) || text.length % 4 === 1 || (padded && raw.length % 4 !== 0)) {
+          fail('bytes: not base64url')
+        }
         return fromBase64(text, 'base64url')
       }
       default:
-        if (!BASE64.test(raw)) fail('bytes: not base64')
+        if (!BASE64.test(raw) || raw.length % 4 !== 0) fail('bytes: not base64')
         return fromBase64(raw, 'base64')
     }
   },

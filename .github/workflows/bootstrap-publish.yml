@@ -109,8 +109,12 @@ jobs:
 
       # scripts/publish.mjs skips anything already on the registry, so a re-run
       # after a partial failure picks up only what is still missing.
+      # Build in its own step, so the build scripts never see the npm token. Clean first, so
+      # no stale file from an earlier build goes into a tarball.
+      - name: Build
+        run: pnpm clean && pnpm build
       - name: Publish every unpublished package
-        run: pnpm release
+        run: node scripts/publish.mjs
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: true

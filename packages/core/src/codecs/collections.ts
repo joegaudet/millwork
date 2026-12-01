@@ -8,20 +8,35 @@ import { FrozenMap, FrozenSet, fail } from '../internal.js'
  * by the inner `equals` are removed. One bad element makes the whole value bad.
  */
 export function setOf<R, V, O>(inner: Codec<R, V, O>): Codec<R[], ReadonlySet<V>, O> {
-  const has = (set: Iterable<V>, value: V) => [...set].some(item => inner.equals(item, value))
+  // With a key (or with `Object.is`, where the value is its own key), a Map finds duplicates
+  // in O(n). Without one, only `equals` can compare, which is O(n²).
+  const keyOf = inner.key ?? (inner.equals === Object.is ? (value: V) => value : undefined)
+  const unique = (values: Iterable<V>): V[] => {
+    if (keyOf) {
+      const first = new Map<unknown, V>()
+      for (const value of values) if (!first.has(keyOf(value))) first.set(keyOf(value), value)
+      return [...first.values()]
+    }
+    const items: V[] = []
+    for (const value of values) {
+      if (!items.some(item => inner.equals(item, value))) items.push(value)
+    }
+    return items
+  }
+  const has = (set: ReadonlySet<V>, value: V) => [...set].some(item => inner.equals(item, value))
   return defineCodec<R[], ReadonlySet<V>, O>({
     name: `set:${inner.name}`,
     isValue: (input): input is ReadonlySet<V> =>
       is.set(input) && [...input].every(item => inner.isValue(item)),
-    equals: (a, b) => a.size === b.size && [...a].every(item => has(b, item)),
+    equals(a, b) {
+      if (a.size !== b.size) return false
+      if (!keyOf) return [...a].every(item => has(b, item))
+      const keys = new Set([...b].map(item => keyOf(item)))
+      return [...a].every(item => keys.has(keyOf(item)))
+    },
     parse(raw, options) {
       if (!is.array(raw)) fail(`set:${inner.name}: not an array`)
-      const items: V[] = []
-      for (const item of raw) {
-        const value = parseWith(inner, item, options)
-        if (!has(items, value)) items.push(value)
-      }
-      return new FrozenSet(items)
+      return new FrozenSet(unique(raw.map(item => parseWith(inner, item, options))))
     },
     format: (value, options) => [...value].map(item => inner.serialize(item, options) as R),
   })

@@ -1,6 +1,9 @@
-import { expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
+
+import { onInvalid } from '@millwork-ts/core'
 
 import { codecs, rrule, RRule, RRuleSet } from '../src/index.js'
+import { withinCpu } from '../../core/tests/cpu-time.js'
 import { conformance } from '../../core/tests/conformance.js'
 
 test('rrule reads a rule with a DTSTART line', () => {
@@ -58,4 +61,42 @@ conformance(rrule, {
   // RRule and RRuleSet keep a cache and lists in the instance, and RRuleSet setters write to
   // it. A freeze breaks them, so the codec does not freeze these values.
   frozen: false,
+})
+
+describe('rules that are expensive to iterate', () => {
+  test('FREQ=SECONDLY is bad input unless allowSecondly is true', () => {
+    const report = vi.fn()
+    onInvalid(report)
+    try {
+      expect(rrule.hydrate('RRULE:FREQ=SECONDLY;COUNT=3')).toBeUndefined()
+      expect(report).toHaveBeenCalledTimes(1)
+      const rule = rrule.hydrate('DTSTART:20240101T000000Z\nRRULE:FREQ=SECONDLY;COUNT=3', {
+        allowSecondly: true,
+      })
+      expect(rule?.all()).toHaveLength(3)
+    } finally {
+      onInvalid(undefined)
+    }
+  })
+
+  test('a BYMONTHDAY that no BYMONTH has is bad input, at each frequency', () => {
+    const report = vi.fn()
+    onInvalid(report)
+    try {
+      for (const freq of ['SECONDLY', 'MINUTELY', 'HOURLY', 'DAILY']) {
+        const raw = `DTSTART:20240101T000000Z\nRRULE:FREQ=${freq};BYMONTH=2;BYMONTHDAY=30`
+        withinCpu(200, () => {
+          const rule = rrule.hydrate(raw, { allowSecondly: true })
+          expect(rule?.after(new Date('2024-01-01'))).toBeUndefined()
+        })
+      }
+      expect(rrule.hydrate('RRULE:FREQ=YEARLY;BYMONTH=2,4;BYMONTHDAY=-31')).toBeUndefined()
+      expect(report).toHaveBeenCalledTimes(5)
+      expect(rrule.hydrate('RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29')).toBeInstanceOf(RRule)
+      expect(rrule.hydrate('RRULE:FREQ=YEARLY;BYMONTH=2,3;BYMONTHDAY=31')).toBeInstanceOf(RRule)
+      expect(rrule.hydrate('RRULE:FREQ=YEARLY;BYMONTHDAY=-31')).toBeInstanceOf(RRule)
+    } finally {
+      onInvalid(undefined)
+    }
+  })
 })

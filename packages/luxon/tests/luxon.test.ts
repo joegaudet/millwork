@@ -1,7 +1,8 @@
 import { DateTime, Duration, Interval } from 'luxon'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 import * as luxon from '../src/index.js'
+import { withinCpu } from '../../core/tests/cpu-time.js'
 import { familyConformance } from './family-conformance.js'
 
 familyConformance(luxon.luxonFamily, { precision: 'ms', keepsOffset: true, frozen: false })
@@ -87,4 +88,12 @@ describe('luxon codecs', () => {
     expect(luxon.duration.equals(day, luxon.duration.hydrate('PT24H')!)).toBe(false)
     expect(luxon.duration.equals(day, luxon.duration.hydrate('P1D')!)).toBe(true)
   })
+})
+
+test('zonedDateTime rejects many brackets fast (no ReDoS)', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  withinCpu(200, () =>
+    expect(luxon.zonedDateTime.hydrate(`2020-01-01T00:00Z${'['.repeat(50_000)}`)).toBeUndefined(),
+  )
+  warn.mockRestore()
 })

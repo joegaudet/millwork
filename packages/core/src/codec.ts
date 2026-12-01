@@ -20,6 +20,11 @@ export interface Codec<Raw, Value, Options = undefined> {
   /** Returns `true` if the input is a value of this codec. */
   isValue(input: unknown): input is Value
   /**
+   * Optional. Gives a primitive key for a value. Two values that `equals` says are equal have
+   * the same key. `setOf` uses it to find duplicates fast.
+   */
+  key?(value: Value): unknown
+  /**
    * The strict, quiet read. It throws on bad input, and on `null` or `undefined`, and sends no
    * report to `onInvalid`. Composite codecs and validation use it. `defineCodec` always sets it.
    */
@@ -44,6 +49,8 @@ export interface CodecSpec<Raw, Value, Options> {
   isValue(input: unknown): input is Value
   /** Defaults to `Object.is`. */
   equals?(a: Value, b: Value): boolean
+  /** A primitive key that is the same for equal values. See `Codec.key`. */
+  key?(value: Value): unknown
 }
 
 /** The report for one raw value that a codec could not hydrate. */
@@ -100,6 +107,7 @@ export function defineCodec<Raw, Value, Options = undefined>(
     name: spec.name,
     isValue: spec.isValue,
     equals,
+    ...(spec.key ? { key: spec.key } : {}),
     parse,
     hydrate(raw: Raw | null | undefined, options?: Options): Value | undefined {
       if (is.nullOrUndefined(raw)) return undefined

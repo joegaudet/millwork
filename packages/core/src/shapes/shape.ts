@@ -383,19 +383,21 @@ function reconcile(spec: Spec, next: unknown, remote: unknown): unknown {
     spec.kind === 'object' ? spec.cls : spec.kind === 'poly' ? polyClass(spec, next) : undefined
   if (cls && is.plainObject(next) && is.plainObject(remote)) {
     const fields = fieldsOf(cls)
-    const out: RawObject = {}
-    for (const [key, item] of Object.entries(next)) {
-      const definition = fields.get(key)
-      out[key] = definition ? reconcile(specOf(definition), item, remote[key]) : item
-    }
-    return out
+    // `Object.fromEntries` keeps an own `__proto__` key as data; `out[key] = item` would set
+    // the prototype of the copy.
+    return Object.fromEntries(
+      Object.entries(next).map(([key, item]) => {
+        const definition = fields.get(key)
+        return [key, definition ? reconcile(specOf(definition), item, remote[key]) : item]
+      }),
+    )
   }
   if (spec.kind === 'array' && is.array(next) && is.array(remote)) {
-    const nextKeys = memberKeys(spec, next)
-    const remoteKeys = memberKeys(spec, remote)
+    const nextKeys = memberKeys(spec, next).keys
+    const remoteAt = cachedKeys(spec, remote).at
     return next.map((item, i) => {
-      const index = remoteKeys.indexOf(nextKeys[i]!)
-      return index === -1 ? item : reconcile(spec.of, item, remote[index])
+      const index = remoteAt.get(nextKeys[i]!)
+      return is.undefined(index) ? item : reconcile(spec.of, item, remote[index])
     })
   }
   return next
@@ -406,19 +408,53 @@ function reconcile(spec: Spec, next: unknown, remote: unknown): unknown {
  * with a missing or duplicate key uses its index too, with a NUL prefix so that it is not
  * equal to a real key. Then two members never share one node.
  */
-function memberKeys(spec: Spec & { kind: 'array' }, list: readonly unknown[]): string[] {
+function memberKeys(spec: Spec & { kind: 'array' }, list: readonly unknown[]): MemberKeys {
   const field = spec.key
-  if (!field) return list.map((_, i) => String(i))
-  const values = list.map(item => get(item, field))
-  const counts = new Map<string, number>()
-  for (const value of values) counts.set(String(value), (counts.get(String(value)) ?? 0) + 1)
-  return values.map((value, i) =>
-    is.nullOrUndefined(value) || counts.get(String(value))! > 1 ? `\u0000${i}` : String(value),
-  )
+  let keys: string[]
+  if (field) {
+    const values = list.map(item => get(item, field))
+    const counts = new Map<string, number>()
+    for (const value of values) counts.set(String(value), (counts.get(String(value)) ?? 0) + 1)
+    keys = values.map((value, i) =>
+      is.nullOrUndefined(value) || counts.get(String(value))! > 1 ? `\u0000${i}` : String(value),
+    )
+  } else {
+    keys = list.map((_, i) => String(i))
+  }
+  return { keys, at: new Map(keys.map((key, i) => [key, i])) }
+}
+
+/** The keys of the members of a list, and the index of each key. The keys are unique. */
+interface MemberKeys {
+  readonly keys: readonly string[]
+  readonly at: ReadonlyMap<string, number>
+}
+
+// The keys of each raw list that a Slot reads. A raw list is not changed in place: each change
+// makes a copy. So one computation serves each member read, and a read stays O(1).
+const keyCache = new WeakMap<readonly unknown[], { field: unknown; found: MemberKeys }>()
+function cachedKeys(spec: Spec & { kind: 'array' }, list: readonly unknown[]): MemberKeys {
+  const hit = keyCache.get(list)
+  if (hit && hit.field === spec.key) return hit.found
+  const found = memberKeys(spec, list)
+  keyCache.set(list, { field: spec.key, found })
+  return found
 }
 
 function indexIn(list: readonly unknown[], spec: Spec & { kind: 'array' }, key: string): number {
-  return memberKeys(spec, list).indexOf(key)
+  return memberKeys(spec, list).at.get(key) ?? -1
+}
+
+type ArraySpec = Spec & { kind: 'array' }
+
+/** One member of a shape array in a Slot. Its key can change; its nodes stay. */
+interface MemberRef {
+  key: string
+  index: number
+  /** The last raw element that the member read. */
+  raw: unknown
+  readonly nodes: Map<string, Structured>
+  readonly binding: Binding
 }
 
 /** One change between the remote raw value and the local raw value. */
@@ -453,27 +489,29 @@ function diff(spec: Spec, remote: unknown, local: unknown, path: string[], out: 
     return
   }
   if (!is.array(remote) || !is.array(local)) return void set()
-  const remoteKeys = memberKeys(spec, remote)
-  const localKeys = memberKeys(spec, local)
+  const remoteKeys = cachedKeys(spec, remote)
+  const localKeys = cachedKeys(spec, local)
   remote.forEach((item, i) => {
-    if (!localKeys.includes(remoteKeys[i]!)) {
-      out.push({ kind: 'remove', path: [...path, remoteKeys[i]!], from: item, to: undefined })
+    const key = remoteKeys.keys[i]!
+    if (!localKeys.at.has(key)) {
+      out.push({ kind: 'remove', path: [...path, key], from: item, to: undefined })
     }
   })
   local.forEach((item, i) => {
-    if (!remoteKeys.includes(localKeys[i]!)) {
-      out.push({ kind: 'add', path: [...path, localKeys[i]!], from: undefined, to: item })
+    const key = localKeys.keys[i]!
+    if (!remoteKeys.at.has(key)) {
+      out.push({ kind: 'add', path: [...path, key], from: undefined, to: item })
     }
   })
   local.forEach((item, i) => {
-    const at = remoteKeys.indexOf(localKeys[i]!)
-    if (at !== -1) diff(spec.of, remote[at], item, [...path, localKeys[i]!], out)
+    const key = localKeys.keys[i]!
+    const at = remoteKeys.at.get(key)
+    if (!is.undefined(at)) diff(spec.of, remote[at], item, [...path, key], out)
   })
-  const common = (keys: string[], other: string[]) => keys.filter(key => other.includes(key))
-  if (
-    common(remoteKeys, localKeys).join('\u0000') !== common(localKeys, remoteKeys).join('\u0000')
-  ) {
-    out.push({ kind: 'move', path, from: remoteKeys, to: localKeys })
+  const common = (keys: MemberKeys, other: MemberKeys) =>
+    keys.keys.filter(key => other.at.has(key)).join('\u0000')
+  if (common(remoteKeys, localKeys) !== common(localKeys, remoteKeys)) {
+    out.push({ kind: 'move', path, from: [...remoteKeys.keys], to: [...localKeys.keys] })
   }
 }
 
@@ -632,6 +670,8 @@ export class Slot {
   readonly #spec: Spec
   readonly #binding: Binding
   readonly #nodes = new Map<string, Structured>()
+  readonly #refs = new Map<string, MemberRef>()
+  #order: MemberRef[] = []
   readonly #values = new Map<string, { raw: unknown; value: unknown }>()
   #array: { raw: unknown; value: ShapeArray<Structured> } | undefined
 
@@ -651,8 +691,12 @@ export class Slot {
     if (spec.kind === 'array') {
       if (this.#array && this.#array.raw === raw) return this.#array.value
       const list = is.array(raw) ? raw : []
-      const keys = memberKeys(spec, list)
-      const members = list.map((item, i) => this.#member(spec, item, keys[i]!))
+      const { keys } = cachedKeys(spec, list)
+      const order = list.map((item, i) => this.#ref(spec, list, item, i, keys[i]!))
+      this.#order = order
+      const members = order.map((ref, i) =>
+        this.#instance(spec.of, list[i], ref.binding, ref.key, ref.nodes),
+      )
       const value = ShapeArray.from(members) as ShapeArray<Structured>
       setup(value, this.#binding, spec)
       Object.freeze(value)
@@ -668,30 +712,77 @@ export class Slot {
     return reconcile(this.#spec, toRaw(this.#spec, value), this.#binding.remote())
   }
 
-  #member(spec: Spec & { kind: 'array' }, raw: unknown, key: string): unknown {
+  /** The member at index `i`: an old member that follows its row, or a new member. */
+  #ref(spec: ArraySpec, list: readonly unknown[], raw: unknown, i: number, key: string) {
+    const known = this.#refs.get(key)
+    if (known) return known
+    const before = this.#order[i]
+    if (before && this.#locate(spec, before, list) === i) return before
+    // The binding runs after `ref` exists.
     const binding: Binding = {
       read: () => {
-        const list = this.#binding.read()
-        return is.array(list) ? list[indexIn(list, spec, key)] : undefined
+        const current = this.#binding.read()
+        return is.array(current) ? current[this.#locate(spec, ref, current)] : undefined
       },
       remote: () => {
-        const list = this.#binding.remote()
-        return is.array(list) ? list[indexIn(list, spec, key)] : undefined
+        const remote = this.#binding.remote()
+        if (!is.array(remote)) return undefined
+        return remote[cachedKeys(spec, remote).at.get(ref.key) ?? -1]
       },
       write: next => {
-        const list = this.#binding.read()
-        if (!is.array(list)) return
-        const at = indexIn(list, spec, key)
+        const current = this.#binding.read()
+        if (!is.array(current)) return
+        const at = this.#locate(spec, ref, current)
         if (at === -1) return
-        const copy = [...list]
+        const copy = [...current]
         copy[at] = next
+        // A write can change the key of the member (or make it a duplicate): the member
+        // follows its row.
+        const after = memberKeys(spec, copy).keys[at]!
+        if (after !== ref.key) this.#rekey(ref, after)
+        ref.raw = next
         this.#binding.write(reconcile(spec, copy, this.#binding.remote()))
       },
     }
-    return this.#instance(spec.of, raw, binding, key)
+    const ref: MemberRef = { key, index: i, raw, nodes: new Map(), binding }
+    this.#refs.set(key, ref)
+    return ref
   }
 
-  #instance(spec: Spec, raw: unknown, binding: Binding, key: string): unknown {
+  /**
+   * The index of a member in a list. When its key is gone but its row is at the same index
+   * with the same content, the key changed (another member took it, so it is a duplicate
+   * now): the member follows its row. A removed member gives -1.
+   */
+  #locate(spec: ArraySpec, ref: MemberRef, list: readonly unknown[]): number {
+    const { keys, at } = cachedKeys(spec, list)
+    const found = at.get(ref.key)
+    if (!is.undefined(found)) {
+      ref.index = found
+      ref.raw = list[found]
+      return found
+    }
+    const key = keys[ref.index]
+    if (is.undefined(key) || this.#refs.has(key)) return -1
+    if (!rawEquals(spec.of, ref.raw, list[ref.index])) return -1
+    this.#rekey(ref, key)
+    ref.raw = list[ref.index]
+    return ref.index
+  }
+
+  #rekey(ref: MemberRef, key: string): void {
+    if (this.#refs.get(ref.key) === ref) this.#refs.delete(ref.key)
+    ref.key = key
+    this.#refs.set(key, ref)
+  }
+
+  #instance(
+    spec: Spec,
+    raw: unknown,
+    binding: Binding,
+    key: string,
+    nodes: Map<string, Structured> = this.#nodes,
+  ): unknown {
     if (spec.kind === 'leaf') {
       const hit = this.#values.get(key)
       if (hit && hit.raw === raw) return hit.value
@@ -704,9 +795,8 @@ export class Slot {
     if (!cls) return undefined
     if (cls.kind === 'value')
       return this.#instance(classSpec(cls), raw, binding, `${key}\u0000${cls.type}`)
-    const id = `${key}\u0000${cls.type}`
-    let node = this.#nodes.get(id)
-    if (!node) this.#nodes.set(id, (node = new cls(new Bound(binding))))
+    let node = nodes.get(cls.type)
+    if (!node) nodes.set(cls.type, (node = new cls(new Bound(binding))))
     return node
   }
 }

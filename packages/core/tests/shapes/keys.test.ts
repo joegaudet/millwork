@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { Shape, Slot, field, rawOf, type ShapeArray } from '../../src/index.js'
+import { withinCpu } from '../cpu-time.js'
 
 class Item extends Shape {
   static override type = 'keys-item'
@@ -71,5 +72,76 @@ describe('a keyed shape array with missing or duplicate keys', () => {
     o.items[1]!.name = 'B'
     expect(o.changes()).toHaveLength(1)
     expect(o.changes()[0]).toMatchObject({ kind: 'set', from: 'b', to: 'B' })
+  })
+})
+
+describe('a member node keeps its row when keys change', () => {
+  const two = () =>
+    Order.fromRaw({
+      items: [
+        { sku: 'A', name: 'a' },
+        { sku: 'B', name: 'b' },
+      ],
+    })
+
+  test('a unique-key member still reads its row after another member takes its key', () => {
+    const o = two()
+    const [a, b] = o.items
+    b!.sku = 'A'
+    expect(a!.name).toBe('a')
+    expect(b!.name).toBe('b')
+    expect(o.items[0]).toBe(a)
+    expect(o.items[1]).toBe(b)
+    b!.sku = 'C'
+    expect(a!.name).toBe('a')
+    expect(b!.sku).toBe('C')
+    expect(o.items[0]).toBe(a)
+    expect(o.items[1]).toBe(b)
+  })
+
+  test('a member keeps its node when its own key changes', () => {
+    const o = two()
+    const [a] = o.items
+    a!.sku = 'Z'
+    expect(a!.name).toBe('a')
+    a!.name = 'z'
+    expect(rawOf(o)).toEqual({
+      items: [
+        { sku: 'Z', name: 'z' },
+        { sku: 'B', name: 'b' },
+      ],
+    })
+    expect(o.items[0]).toBe(a)
+  })
+
+  test('a removed member does not take the row of a new member', () => {
+    const o = two()
+    const [a] = o.items
+    o.items.remove('A')
+    o.items.add({ sku: 'C', name: 'c' }, 0)
+    expect(a!.name).toBeUndefined()
+    expect(o.items[0]).not.toBe(a)
+  })
+})
+
+describe('a keyed shape array with 10k members', () => {
+  const big = () =>
+    Order.fromRaw({
+      items: Array.from({ length: 10_000 }, (_, i) => ({ sku: `s${i}`, name: 'n' })),
+    })
+
+  // Each step was O(n²): 0.7 s for a write and 2.6 s for changes() at 10k members.
+  test('a read of each member, a write, isDirty and changes() are fast', () => {
+    const o = big()
+    const timed = <T>(run: () => T): T => withinCpu(300, run)
+    const count = timed(() => o.items.filter(item => item.name === 'n').length)
+    expect(count).toBe(10_000)
+    timed(() => (o.items[5000]!.name = 'x'))
+    expect(timed(() => o.isDirty)).toBe(true)
+    expect(timed(() => o.changes())).toEqual([
+      { kind: 'set', path: ['items', 's5000', 'name'], from: 'n', to: 'x' },
+    ])
+    timed(() => o.items.move(0, 9999))
+    expect(timed(() => o.changes())).toHaveLength(2)
   })
 })

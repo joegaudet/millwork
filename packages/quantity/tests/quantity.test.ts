@@ -1,6 +1,9 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
+
+import { onInvalid } from '@millwork-ts/core'
 
 import { codecs, quantity } from '../src/index.js'
+import { withinCpu } from '../../core/tests/cpu-time.js'
 import { conformance } from '../../core/tests/conformance.js'
 
 test('quantity reads the object and the string wire forms', () => {
@@ -68,4 +71,18 @@ test('js-quantities writes some units in its own case', () => {
     value: 1,
     unit: 'mg/dl',
   })
+})
+
+test('a quantity string or unit longer than 256 chars is bad input, and is rejected fast', () => {
+  const report = vi.fn()
+  onInvalid(report)
+  try {
+    const unit = `${'m/'.repeat(10_000)}s`
+    withinCpu(200, () => expect(quantity.hydrate(`1 ${unit}`)).toBeUndefined())
+    withinCpu(200, () => expect(quantity.hydrate({ value: 1, unit })).toBeUndefined())
+    expect(report).toHaveBeenCalledTimes(2)
+    expect(quantity.hydrate('12.5 kg')?.scalar).toBe(12.5)
+  } finally {
+    onInvalid(undefined)
+  }
 })

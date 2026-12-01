@@ -1,6 +1,9 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
+
+import { onInvalid } from '@millwork-ts/core'
 
 import { codecs, color } from '../src/index.js'
+import { withinCpu } from '../../core/tests/cpu-time.js'
 import { conformance } from '../../core/tests/conformance.js'
 
 conformance(color, {
@@ -57,4 +60,17 @@ describe('color', () => {
   test('codecs is keyed by codec name', () => {
     expect(codecs).toEqual({ color })
   })
+})
+
+test('a color string longer than 256 chars is bad input, and is rejected fast', () => {
+  const report = vi.fn()
+  onInvalid(report)
+  try {
+    withinCpu(200, () => expect(color.hydrate(`rgb(${'1'.repeat(40_000)})`)).toBeUndefined())
+    expect(color.hydrate(`rgb(${'0'.repeat(246)}1 2 3)`)).toBeDefined()
+    expect(color.hydrate(`rgb(${'0'.repeat(247)}1 2 3)`)).toBeUndefined()
+    expect(report).toHaveBeenCalledTimes(2)
+  } finally {
+    onInvalid(undefined)
+  }
 })

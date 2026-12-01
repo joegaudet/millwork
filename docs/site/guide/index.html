@@ -286,8 +286,13 @@ onInvalid(undefined) // back to the default warning</code></pre>
               <tr>
                 <td><code>url</code></td>
                 <td>frozen <code>URL</code></td>
-                <td>a URL string</td>
-                <td><code>base</code></td>
+                <td>
+                  a URL string; only <code>http:</code>, <code>https:</code>,
+                  <code>mailto:</code> and <code>tel:</code> by default
+                </td>
+                <td>
+                  <code>base</code>, <code>protocols</code> (a list, or <code>'*'</code> for all)
+                </td>
               </tr>
               <tr>
                 <td><code>email</code></td>

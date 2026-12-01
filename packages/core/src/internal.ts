@@ -141,6 +141,7 @@ export function defineStringCodec(name: string, normalize: (raw: string) => stri
     name,
     isValue: valid,
     equals: (a, b) => a === b || normalize(a) === normalize(b),
+    key: normalize,
     parse: raw => (is.string(raw) ? normalize(raw) : fail(`${name}: not a string`)),
     format: value => normalize(value),
   })

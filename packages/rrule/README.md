@@ -31,7 +31,22 @@ does not change this.
 
 ## Options
 
-The codec has no options.
+| Option          | Default | Meaning                               |
+| --------------- | ------- | ------------------------------------- |
+| `allowSecondly` | `false` | When `true`, `FREQ=SECONDLY` is read. |
+
+## Expensive rules
+
+rrule finds each date by a step of the frequency. A rule that has no dates, or very few, can
+make `after()`, `between()` and `all()` iterate for many seconds before they stop. For
+example, `FREQ=MINUTELY;BYMONTH=2;BYMONTHDAY=30` blocks for about 20 seconds.
+
+- `FREQ=SECONDLY` is bad input by default. Set `allowSecondly: true` only for rules that you
+  trust.
+- A `BYMONTHDAY` that no month of `BYMONTH` has is bad input, at each frequency.
+- Other rules with no dates are possible (for example, `BYYEARDAY` and `BYMONTH` that do not
+  meet). Do not iterate a rule from a user that you do not trust without a limit: give
+  `between()` a short range, or use `COUNT` or `UNTIL`.
 
 ## Equality
 

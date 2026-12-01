@@ -23,7 +23,14 @@ export interface QuantityOptions {
 // A string must start with a number: js-quantities reads "kg" as 1 kg and "" as 1.
 const LEADING_NUMBER = /^\s*[-+]?(?:\d|\.\d)/
 
+// A long string makes the js-quantities parse slow, and no real quantity is this long.
+const MAX_LENGTH = 256
+
 function parse(raw: QuantityRaw): Qty {
+  const text = String(raw) === raw ? raw : (raw as Partial<QuantityObject>).unit
+  if (String(text) === text && text.length > MAX_LENGTH) {
+    throw new TypeError(`quantity: longer than ${MAX_LENGTH} chars`)
+  }
   if (String(raw) === raw) {
     if (!LEADING_NUMBER.test(raw)) throw new TypeError(`quantity: no number in ${raw}`)
     return Qty(raw)

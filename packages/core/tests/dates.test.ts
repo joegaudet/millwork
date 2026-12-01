@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
+import { withinCpu } from './cpu-time.js'
+
 import {
   parseEpoch,
   parseIsoDate,
@@ -122,4 +124,11 @@ describe('durations and intervals', () => {
     expect(() => splitIsoInterval('P1D/PT1H')).toThrow(RangeError)
     expect(() => splitIsoInterval('2026')).toThrow(RangeError)
   })
+})
+
+test('parseRfc9557 rejects many brackets fast (no ReDoS)', () => {
+  for (const tail of ['['.repeat(50_000), '[a'.repeat(50_000), `[a${']'.repeat(50_000)}`]) {
+    withinCpu(200, () => expect(() => parseRfc9557(`2020-01-01T00:00Z${tail}`)).toThrow())
+  }
+  expect(parseRfc9557('2020-01-01T00:00Z[!UTC][u-ca=iso8601]').timeZone).toBe('UTC')
 })

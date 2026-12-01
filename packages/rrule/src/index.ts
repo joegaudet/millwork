@@ -32,7 +32,32 @@ const NUMERIC = [
   'bysecond',
 ] as const
 
-function check(value: RRule): RRule {
+/** Options of the `rrule` codec. */
+export interface RRuleOptions {
+  /**
+   * Allow `FREQ=SECONDLY`. The default is `false`, because a secondly rule can take a very
+   * long time to iterate.
+   */
+  allowSecondly?: boolean
+}
+
+// The most days that each month can have (February in a leap year).
+const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+const list = (part: unknown): number[] =>
+  [part].flat().filter((item): item is number => Number.isFinite(item))
+
+// A BYMONTHDAY that no month of BYMONTH has makes a rule with no dates. rrule then iterates to
+// the year 9999 before it stops, which takes many seconds.
+function possibleDays(rule: RRule): boolean {
+  const days = list(rule.origOptions.bymonthday)
+  if (days.length === 0) return true
+  const months = list(rule.origOptions.bymonth)
+  const longest = Math.max(...(months.length > 0 ? months : [1]).map(m => MONTH_DAYS[m - 1] ?? 0))
+  return days.some(day => Math.abs(day) <= longest)
+}
+
+function check(value: RRule, options: RRuleOptions | undefined): RRule {
   const rules = value instanceof RRuleSet ? value.rrules() : [value]
   for (const rule of rules) {
     for (const key of NUMERIC) {
@@ -41,6 +66,10 @@ function check(value: RRule): RRule {
         throw new TypeError(`rrule: ${key.toUpperCase()} is not a number`)
       }
     }
+    if (rule.origOptions.freq === lib.RRule.SECONDLY && !options?.allowSecondly) {
+      throw new TypeError('rrule: FREQ=SECONDLY needs the allowSecondly option')
+    }
+    if (!possibleDays(rule)) throw new TypeError('rrule: no month of BYMONTH has this BYMONTHDAY')
   }
   return value
 }
@@ -50,12 +79,14 @@ function check(value: RRule): RRule {
  * to an `RRuleSet` when the string has `EXDATE`, `RDATE` or more than one rule. Serialize uses
  * `toString()`, so a bare `FREQ=…` is written as `RRULE:FREQ=…`. `equals` compares the string
  * form. The value is not frozen, because rrule writes caches into the instance. Do not change it.
+ * `FREQ=SECONDLY` is bad input unless `allowSecondly` is true. A `BYMONTHDAY` that no month of
+ * `BYMONTH` has is bad input.
  */
-export const rrule = defineCodec<string, RRule>({
+export const rrule = defineCodec<string, RRule, RRuleOptions | undefined>({
   name: 'rrule',
   isValue: (input): input is RRule => input instanceof RRule,
   equals: (a, b) => a === b || a.toString() === b.toString(),
-  parse: raw => check(lib.rrulestr(raw)),
+  parse: (raw, options) => check(lib.rrulestr(raw), options),
   format: value => value.toString(),
 })
 

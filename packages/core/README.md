@@ -53,6 +53,20 @@ Core has no date type. Use one of the date packages: `@millwork-ts/temporal`,
 The wire forms and options of each codec are in the
 [guide](https://joegaudet.com/millwork/guide/#core-codecs).
 
+### URLs
+
+The `url` codec accepts only `http:`, `https:`, `mailto:` and `tel:` URLs by default. A
+`javascript:` or `data:` URL is bad input, so it is not safe to put a hydrated URL in a link
+without this check. Set the `protocols` option to change the list, or to `'*'` to accept all
+protocols. With the `base` option, the codec resolves a relative URL first, and then checks
+its protocol.
+
+```ts
+url.hydrate('javascript:alert(1)') // undefined, and a report to onInvalid
+url.hydrate('ftp://example.com/a', { protocols: ['ftp:'] }) // a FrozenURL
+url.hydrate('/a', { base: 'https://example.com' }) // https://example.com/a
+```
+
 ## Write a codec
 
 Use `defineCodec`. Do not write the `Codec` object by hand: `defineCodec` gives the rules for

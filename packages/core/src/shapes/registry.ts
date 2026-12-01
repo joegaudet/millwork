@@ -26,7 +26,9 @@ export function registerCodecs(map: Readonly<Record<string, AnyCodec>>): void {
 
 /** The codec with this name: a registered codec, or a codec from core. */
 export function codecNamed(name: string): AnyCodec | undefined {
-  return named.get(name) ?? (codecs as Readonly<Record<string, AnyCodec>>)[name]
+  // `Object.hasOwn`: a name such as `constructor` must not find a property of Object.prototype.
+  const core = codecs as Readonly<Record<string, AnyCodec>>
+  return named.get(name) ?? (Object.hasOwn(core, name) ? core[name] : undefined)
 }
 
 /** Each codec that a name can find: the core codecs, then the registered codecs. */

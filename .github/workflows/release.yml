@@ -119,16 +119,22 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # `pnpm release` builds, then runs scripts/publish.mjs rather than
-      # `changeset publish` -- changesets hands the publish to pnpm in a pnpm
-      # workspace, and pnpm publish speaks neither OIDC nor provenance. See the
-      # script's header. It skips anything already on the registry, so
-      # re-running this job after a partial failure publishes only what is left.
+      # The build is its own step, so the publish step runs only the publish. Clean first, so
+      # no stale file from an earlier build goes into a tarball.
+      - name: Build
+        run: pnpm clean && pnpm build
+
+      # scripts/publish.mjs, not `changeset publish` -- changesets hands the
+      # publish to pnpm in a pnpm workspace, and pnpm publish speaks neither OIDC
+      # nor provenance. See the script's header. It skips anything already on the
+      # registry, so re-running this job after a partial failure publishes only
+      # what is left.
       #
       # No NODE_AUTH_TOKEN: each package must name this repository and this
       # workflow file (release.yml) as a trusted publisher on npmjs.com, or the
       # publish is refused.
-      - run: pnpm release
+      - name: Publish every unpublished package
+        run: node scripts/publish.mjs
 
       - name: Create the GitHub release
         env:

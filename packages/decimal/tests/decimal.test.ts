@@ -3,8 +3,11 @@ import Big from 'big.js'
 import BigNumber from 'bignumber.js'
 import Decimal from 'decimal.js'
 
+import { onInvalid } from '@millwork-ts/core'
+
 import { decimalCodec, type DecimalLike, type DecimalLibrary } from '../src/index.js'
 import { conformance } from '../../core/tests/conformance.js'
+import { withinCpu } from '../../core/tests/cpu-time.js'
 
 suite('decimal.js', Decimal)
 suite('big.js', Big)
@@ -64,4 +67,15 @@ test('the default codec name does not clash with the core decimal codec', () => 
 
 test('the codec name can be given', () => {
   expect(decimalCodec(Decimal, 'decimal.js').name).toBe('decimal.js')
+})
+
+test('a long bad number is rejected fast (no ReDoS)', () => {
+  const codec = decimalCodec(Decimal)
+  onInvalid(() => {})
+  try {
+    withinCpu(200, () => expect(codec.hydrate(`${'1'.repeat(50_000)}x`)).toBeUndefined())
+    expect(codec.hydrate('1.')?.toString()).toBe('1')
+  } finally {
+    onInvalid(undefined)
+  }
 })

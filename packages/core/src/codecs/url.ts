@@ -47,16 +47,42 @@ Object.defineProperty(FrozenURL.prototype, 'searchParams', {
 
 /** Options of the `url` codec. */
 export interface UrlOptions {
-  /** The base for a relative raw URL. */
+  /** The base for a relative raw URL. The codec checks the protocol after it resolves the URL. */
   base?: string
+  /**
+   * The protocols that hydrate accepts, with the colon: `['https:']`. A URL with another
+   * protocol is bad input. `'*'` accepts all protocols. The default is `DEFAULT_URL_PROTOCOLS`.
+   */
+  protocols?: readonly string[] | '*'
 }
 
-/** The `url` codec: a string to a `FrozenURL`. `equals` compares `href`. */
+/**
+ * The protocols that the `url` codec accepts by default: `http:`, `https:`, `mailto:` and
+ * `tel:`. `javascript:` and `data:` URLs are not safe to put in a link, so they are bad input.
+ */
+export const DEFAULT_URL_PROTOCOLS: readonly string[] = Object.freeze([
+  'http:',
+  'https:',
+  'mailto:',
+  'tel:',
+])
+
+/**
+ * The `url` codec: a string to a `FrozenURL`. `equals` compares `href`. By default, only
+ * `DEFAULT_URL_PROTOCOLS` are accepted: set the `protocols` option to change them.
+ */
 export const url = defineCodec<string, URL, UrlOptions | undefined>({
   name: 'url',
   isValue: (input): input is URL => input instanceof URL,
   equals: (a, b) => a.href === b.href,
-  parse: (raw, options) =>
-    is.string(raw) ? new FrozenURL(raw, options?.base) : fail('url: not a string'),
+  parse(raw, options) {
+    if (!is.string(raw)) fail('url: not a string')
+    const value = new FrozenURL(raw, options?.base)
+    const protocols = options?.protocols ?? DEFAULT_URL_PROTOCOLS
+    if (protocols !== '*' && !protocols.includes(value.protocol)) {
+      fail(`url: the protocol ${value.protocol} is not allowed`)
+    }
+    return value
+  },
   format: value => value.href,
 })

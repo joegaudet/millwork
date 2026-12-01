@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 
-import { bytes } from '../src/index.js'
+import { bytes, onInvalid } from '../src/index.js'
+import { withinCpu } from './cpu-time.js'
 import { conformance } from './conformance.js'
 
 test('bytes reads base64, base64url and hex', () => {
@@ -25,3 +26,33 @@ conformance(bytes, {
 })
 
 conformance(bytes, { samples: [], bad: ['abc', 'zz'], badOptions: { encoding: 'hex' } })
+
+test('bytes rejects long bad input fast (no ReDoS)', () => {
+  onInvalid(() => {})
+  try {
+    const bad = `${'='.repeat(50_000)}x`
+    withinCpu(200, () => expect(bytes.hydrate(bad, { encoding: 'base64url' })).toBeUndefined())
+    withinCpu(200, () => expect(bytes.hydrate(`${'A'.repeat(50_000)}!`)).toBeUndefined())
+    expect(bytes.hydrate('AAA=', { encoding: 'base64url' })).toEqual(new Uint8Array([0, 0]))
+    expect(bytes.hydrate('AA==', { encoding: 'base64url' })).toEqual(new Uint8Array([0]))
+    expect(bytes.hydrate('AA=', { encoding: 'base64url' })).toBeUndefined()
+    expect(bytes.hydrate('AAA')).toBeUndefined()
+    expect(bytes.hydrate('A===')).toBeUndefined()
+  } finally {
+    onInvalid(undefined)
+  }
+})
+
+test('bytes reads 10M chars of valid base64 with no stack overflow', () => {
+  const errors: unknown[] = []
+  onInvalid(report => errors.push(report.error))
+  try {
+    const value = withinCpu(1000, () => bytes.hydrate('A'.repeat(10_000_000)))
+    expect(errors.map(String)).toEqual([])
+    expect(value?.length).toBe(7_500_000)
+  } finally {
+    onInvalid(undefined)
+  }
+  // The CPU-time limit above is the real check. A machine under load can need more wall-clock
+  // time than the default 5 s to build and decode a 10M-char string.
+}, 30_000)

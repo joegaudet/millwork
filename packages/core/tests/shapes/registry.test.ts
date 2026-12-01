@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { Shape, Value, registerShapes, shapeNamed } from '../../src/index.js'
+import { Shape, Value, codecNamed, registerShapes, shapeNamed } from '../../src/index.js'
 
 test('a second class with the same type throws, and names the replace option', () => {
   class First extends Shape {
@@ -34,4 +34,10 @@ test('{ replace: true } replaces the class, for hot reload', () => {
   registerShapes(Old)
   registerShapes(New, { replace: true })
   expect(shapeNamed('registry-reload')).toBe(New)
+})
+
+test('codecNamed finds no codec for a name from Object.prototype', () => {
+  for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    expect(codecNamed(name)).toBeUndefined()
+  }
 })

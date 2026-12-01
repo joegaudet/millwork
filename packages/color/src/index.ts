@@ -37,6 +37,9 @@ const TOLERANCE = 0.5 / 255 + 1e-9
 const toRgb = converter('rgb')
 const toOklch = converter('oklch')
 
+/** The longest color string that hydrate reads. */
+const MAX_LENGTH = 256
+
 /**
  * The `color` codec: a CSS color string (hex, `rgb()`, `hsl()`, `oklch()`) or an rgb object
  * to a frozen culori color object. The value keeps the color space of the wire string.
@@ -52,7 +55,11 @@ export const color = defineCodec<ColorRaw, Color, ColorOptions | undefined>({
     return near(x.r, y.r) && near(x.g, y.g) && near(x.b, y.b) && near(x.alpha ?? 1, y.alpha ?? 1)
   },
   parse(raw) {
-    if (isString(raw)) return parse(raw) ?? fail(`not a color: ${raw}`)
+    if (isString(raw)) {
+      // A long string makes the culori parse slow, and no CSS color is this long.
+      if (raw.length > MAX_LENGTH) fail(`not a color: longer than ${MAX_LENGTH} chars`)
+      return parse(raw) ?? fail(`not a color: ${raw}`)
+    }
     if (!(raw instanceof Object)) fail('not a color')
     const { r, g, b, a } = raw
     const value: Color = { mode: 'rgb', r: channel(r), g: channel(g), b: channel(b) }

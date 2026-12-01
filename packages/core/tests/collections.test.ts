@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 
-import { decimal, mapOf, numberString, setOf, Decimal } from '../src/index.js'
+import { bigint, decimal, mapOf, numberString, setOf, uuid, Decimal } from '../src/index.js'
 import { conformance } from './conformance.js'
+import { withinCpu } from './cpu-time.js'
 
 const numbers = setOf(numberString)
 const decimals = mapOf(decimal)
@@ -12,6 +13,23 @@ test('setOf gives a Set that cannot change, with duplicates removed by equals', 
   expect(() => set.add(Decimal.from('3'))).toThrow(TypeError)
   expect(() => set.clear()).toThrow(TypeError)
   expect(numbers.equals(numbers.hydrate(['1', '2'])!, numbers.hydrate(['2', '1'])!)).toBe(true)
+})
+
+test('setOf removes duplicates and compares in O(n) when the codec has a key', () => {
+  const ids = Array.from(
+    { length: 20_000 },
+    (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+  )
+  const set = withinCpu(500, () => setOf(uuid).hydrate([...ids, ids[0]!.toUpperCase()]))
+  expect(set?.size).toBe(20_000)
+  const again = setOf(uuid).hydrate([...ids].reverse())!
+  expect(withinCpu(500, () => setOf(uuid).equals(set!, again))).toBe(true)
+  const numbers = Array.from({ length: 20_000 }, (_, i) => i)
+  expect(withinCpu(500, () => setOf(bigint).hydrate([...numbers, 0]))?.size).toBe(20_000)
+})
+
+test('setOf with Object.is keeps NaN once', () => {
+  expect(setOf(numberString).hydrate(['NaN', '1', 'NaN'])?.size).toBe(2)
 })
 
 test('mapOf reads an object or entries, and the Map cannot change', () => {

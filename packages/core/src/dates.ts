@@ -168,14 +168,14 @@ export function parseRfc9557(text: string): ZonedDateTimeRecord {
   const base = offsetDateTime(date, time, rest.slice(0, bracket), text)
   let timeZone: string | undefined
   const annotations: Record<string, string> = {}
-  for (const [whole, body = ''] of rest.slice(bracket).matchAll(/\[!?([^\]]+)\]/g)) {
+  for (const [whole, body = ''] of rest.slice(bracket).matchAll(/\[!?([^\][]+)\]/g)) {
     if (!whole) continue
     const eq = body.indexOf('=')
     if (eq < 0 && is.undefined(timeZone)) timeZone = body
     else if (eq > 0) annotations[body.slice(0, eq)] = body.slice(eq + 1)
     else bad('zoned date-time', text)
   }
-  if (rest.slice(bracket).replace(/\[!?[^\]]+\]/g, '') !== '' || is.undefined(timeZone)) {
+  if (rest.slice(bracket).replace(/\[!?[^\][]+\]/g, '') !== '' || is.undefined(timeZone)) {
     bad('zoned date-time', text)
   }
   return Object.freeze({ ...base, timeZone, annotations: Object.freeze(annotations) })
