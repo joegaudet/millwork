@@ -39,7 +39,7 @@
   },
   "peerDependencies": {
     "@millwork-ts/core": "workspace:^",
-    "ipaddr.js": "^2.0.0"
+    "ipaddr.js": "^2.3.0"
   },
   "publishConfig": {
     "access": "public"

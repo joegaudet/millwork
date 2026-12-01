@@ -38,7 +38,7 @@
   },
   "peerDependencies": {
     "@millwork-ts/core": "workspace:^",
-    "croner": ">=9.0.0"
+    "croner": ">=10.0.0"
   },
   "publishConfig": {
     "access": "public"

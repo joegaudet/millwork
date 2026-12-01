@@ -39,7 +39,7 @@
   },
   "peerDependencies": {
     "@millwork-ts/core": "workspace:^",
-    "temporal-polyfill": "^1.0.0"
+    "temporal-polyfill": "^1.0.1"
   },
   "publishConfig": {
     "access": "public"

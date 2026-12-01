@@ -39,7 +39,7 @@
   },
   "peerDependencies": {
     "@millwork-ts/core": "workspace:^",
-    "rrule": "^2.7.0"
+    "rrule": "^2.7.1"
   },
   "publishConfig": {
     "access": "public"

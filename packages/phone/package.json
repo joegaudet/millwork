@@ -39,7 +39,7 @@
   },
   "peerDependencies": {
     "@millwork-ts/core": "workspace:^",
-    "libphonenumber-js": "^1.10.0"
+    "libphonenumber-js": "^1.12.10"
   },
   "publishConfig": {
     "access": "public"
