@@ -1,0 +1,52 @@
+{
+  "name": "@millwork-ts/core",
+  "version": "0.0.0",
+  "description": "Codecs, shapes and values: turn wire data into real objects and back. No framework, no peer dependencies.",
+  "keywords": [
+    "codec",
+    "value-object",
+    "serialization",
+    "money",
+    "dates",
+    "standard-schema"
+  ],
+  "license": "MIT",
+  "author": "Joe Gaudet joe@joegaudet.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joegaudet/millwork.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://joegaudet.com/millwork/",
+  "bugs": "https://github.com/joegaudet/millwork/issues",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@sindresorhus/is": "^8.1.0",
+    "@standard-schema/spec": "^1.0.0"
+  }
+}

@@ -1,0 +1,9 @@
+packages:
+  - 'packages/*'
+
+allowBuilds:
+  esbuild: true
+
+overrides:
+  '@millwork-ts/core': 'workspace:*'
+  '@millwork-ts/warp-drive': 'workspace:*'
