@@ -1,6 +1,6 @@
 {
   "name": "@millwork-ts/color",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Millwork codecs for colors with culori: hex, rgb, hsl and oklch.",
   "keywords": [
     "color",
