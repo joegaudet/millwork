@@ -69,9 +69,35 @@
     "version": 2,
     "type": "addon",
     "main": "addon-main.cjs",
-    "app-js": {}
+    "app-js": {
+      "./transforms/bigint.js": "./app/transforms/bigint.js",
+      "./transforms/bitflags.js": "./app/transforms/bitflags.js",
+      "./transforms/boolean-ish.js": "./app/transforms/boolean-ish.js",
+      "./transforms/byte-size.js": "./app/transforms/byte-size.js",
+      "./transforms/bytes.js": "./app/transforms/bytes.js",
+      "./transforms/country.js": "./app/transforms/country.js",
+      "./transforms/currency-code.js": "./app/transforms/currency-code.js",
+      "./transforms/decimal.js": "./app/transforms/decimal.js",
+      "./transforms/email.js": "./app/transforms/email.js",
+      "./transforms/geojson.js": "./app/transforms/geojson.js",
+      "./transforms/i18n-text.js": "./app/transforms/i18n-text.js",
+      "./transforms/language.js": "./app/transforms/language.js",
+      "./transforms/latlng.js": "./app/transforms/latlng.js",
+      "./transforms/locale.js": "./app/transforms/locale.js",
+      "./transforms/mime-type.js": "./app/transforms/mime-type.js",
+      "./transforms/money.js": "./app/transforms/money.js",
+      "./transforms/number-string.js": "./app/transforms/number-string.js",
+      "./transforms/percent.js": "./app/transforms/percent.js",
+      "./transforms/ratio.js": "./app/transforms/ratio.js",
+      "./transforms/snowflake.js": "./app/transforms/snowflake.js",
+      "./transforms/time-zone.js": "./app/transforms/time-zone.js",
+      "./transforms/ulid.js": "./app/transforms/ulid.js",
+      "./transforms/url.js": "./app/transforms/url.js",
+      "./transforms/uuid.js": "./app/transforms/uuid.js"
+    }
   },
   "dependencies": {
-    "@embroider/addon-shim": "^1.11.0"
+    "@embroider/addon-shim": "^1.11.0",
+    "@sindresorhus/is": "^8.1.0"
   }
 }

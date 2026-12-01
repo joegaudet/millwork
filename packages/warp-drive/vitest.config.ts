@@ -3,6 +3,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { transform } from 'esbuild'
 import { defineConfig } from 'vitest/config'
 
 // ember-source ships `ember`, `@ember/*` and `@glimmer/tracking` as plain ES modules, but only
@@ -30,6 +31,22 @@ export default defineConfig({
         id === 'ember' || id.startsWith('@ember/') || id === '@glimmer/tracking'
           ? emberModule(id)
           : undefined,
+    },
+    {
+      // Vite 8 leaves TC39 decorators and `accessor` in place, and Node cannot parse them, so
+      // the tests that declare shapes with @field are lowered with esbuild first.
+      name: 'lower-decorators',
+      enforce: 'pre',
+      async transform(code, id) {
+        if (!/\.ts$/.test(id) || !code.includes('accessor ')) return null
+        const out = await transform(code, {
+          loader: 'ts',
+          target: 'es2022',
+          sourcefile: id,
+          sourcemap: true,
+        })
+        return { code: out.code, map: out.map }
+      },
     },
   ],
   resolve: {

@@ -1,5 +1,7 @@
 packages:
   - 'packages/*'
+  # Standalone example apps; see `overrides` below.
+  - 'examples/*'
 
 allowBuilds:
   esbuild: true

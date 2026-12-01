@@ -75,3 +75,4 @@ export {
 } from './dates.js'
 export { toStandardSchema } from './standard-schema.js'
 export { codecFactories, codecs } from './registry.js'
+export * from './shapes/index.js'
