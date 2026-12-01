@@ -1,0 +1,147 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: lint, format, build, typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm build
+      - run: pnpm lint
+      - run: pnpm typecheck
+
+  test:
+    name: unit (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Adapters import the core package's built output.
+      - run: pnpm build
+      - run: pnpm test
+
+  examples:
+    name: example (${{ matrix.example }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        example:
+          - ember-app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # The Ember app runs its QUnit suite in the runner's preinstalled Chrome.
+      - run: pnpm --filter example-${{ matrix.example }} test
+
+  warp-drive-latest:
+    # The adapter uses `storeFor`, which is not public WarpDrive API. This job finds a WarpDrive
+    # release that removes or changes it before users do. `latest` must pass. The prerelease
+    # (`canary`, the current 5.x alpha) only warns.
+    name: unit (latest WarpDrive${{ matrix.prerelease && ', prerelease' || '' }})
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.prerelease }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tag: latest
+            prerelease: false
+          - tag: canary
+            prerelease: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Pin WarpDrive to the newest version on the ${{ matrix.tag }} dist-tag
+        run: |
+          version=$(npm view @warp-drive/core@${{ matrix.tag }} version)
+          echo "WarpDrive $version"
+          cat >> pnpm-workspace.yaml <<YAML
+            '@warp-drive/core': $version
+            '@warp-drive/json-api': $version
+            '@warp-drive/legacy': $version
+          YAML
+          pnpm install --no-frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+
+  floors:
+    # Each adapter's peer range is a promise about its lowest version too; this is the only
+    # place that promise is checked.
+    name: unit (lowest supported libraries)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      # Appended under the `overrides:` key that ends pnpm-workspace.yaml. `pnpm add` would not
+      # do: each add re-resolves the others from their ^ ranges back to the latest.
+      - name: Pin each adapter's library to the floor of its peer range
+        run: |
+          cat >> pnpm-workspace.yaml <<'YAML'
+            '@warp-drive/core': 5.8.0
+            '@warp-drive/json-api': 5.8.0
+            '@warp-drive/legacy': 5.8.0
+            'temporal-polyfill': 1.0.1
+            'luxon': 3.0.0
+            'date-fns': 4.0.0
+            '@date-fns/tz': 1.1.0
+            'dayjs': 1.11.22
+            'dinero.js': 2.0.0
+            'decimal.js': 10.0.0
+            'big.js': 6.0.0
+            'bignumber.js': 9.0.0
+            'libphonenumber-js': 1.12.10
+            'culori': 4.0.0
+            'js-quantities': 1.8.0
+            'semver': 7.0.0
+            'ipaddr.js': 2.3.0
+            'rrule': 2.7.1
+            'croner': 10.0.0
+            'betterknown': 1.0.5
+            'ngeohash': 0.6.0
+          YAML
+          pnpm install --no-frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test

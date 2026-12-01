@@ -1,0 +1,134 @@
+import { describe, expect, test } from 'vitest'
+
+import { withinCpu } from './cpu-time.js'
+
+import {
+  parseEpoch,
+  parseIsoDate,
+  parseIsoDuration,
+  parseIsoTime,
+  parseLocalDateTime,
+  parseRfc3339,
+  parseRfc9557,
+  parseYearMonth,
+  splitIsoInterval,
+} from '../src/index.js'
+
+describe('date-only and time', () => {
+  test('parseIsoDate gives a frozen record and checks the day of the month', () => {
+    const date = parseIsoDate('2026-12-01')
+    expect(date).toEqual({ year: 2026, month: 12, day: 1 })
+    expect(Object.isFrozen(date)).toBe(true)
+    expect(parseIsoDate('2024-02-29').day).toBe(29)
+    for (const bad of ['2025-02-29', '2026-13-01', '2026-1-1', '2026-12-01T00:00', '']) {
+      expect(() => parseIsoDate(bad), bad).toThrow(RangeError)
+    }
+  })
+
+  test('parseYearMonth', () => {
+    expect(parseYearMonth('2026-12')).toEqual({ year: 2026, month: 12 })
+    expect(() => parseYearMonth('2026-00')).toThrow(RangeError)
+  })
+
+  test('parseIsoTime reads minutes, seconds and a fraction up to nanoseconds', () => {
+    expect(parseIsoTime('14:30')).toEqual({ hour: 14, minute: 30, second: 0, nanosecond: 0 })
+    expect(parseIsoTime('14:30:05.123456789').nanosecond).toBe(123456789)
+    expect(parseIsoTime('14:30:05.5').nanosecond).toBe(500000000)
+    for (const bad of ['24:00', '14:60', '1430', '14:30:05.1234567891']) {
+      expect(() => parseIsoTime(bad), bad).toThrow(RangeError)
+    }
+  })
+
+  test('parseLocalDateTime', () => {
+    expect(parseLocalDateTime('2026-12-01T14:30:00')).toEqual({
+      year: 2026,
+      month: 12,
+      day: 1,
+      hour: 14,
+      minute: 30,
+      second: 0,
+      nanosecond: 0,
+    })
+    expect(() => parseLocalDateTime('2026-12-01T14:30:00Z')).toThrow(RangeError)
+  })
+})
+
+describe('instants', () => {
+  test('parseRfc3339 needs an offset and gives the epoch milliseconds', () => {
+    const at = parseRfc3339('2026-12-01T14:30:00.250-05:00')
+    expect(at.offset).toBe('-05:00')
+    expect(at.offsetMinutes).toBe(-300)
+    expect(at.epochMilliseconds).toBe(Date.UTC(2026, 11, 1, 19, 30, 0, 250))
+    expect(parseRfc3339('2026-12-01t14:30:00z').offset).toBe('Z')
+    expect(parseRfc3339('2026-12-01 14:30:00Z').hour).toBe(14)
+    expect(() => parseRfc3339('2026-12-01T14:30:00')).toThrow(RangeError)
+  })
+
+  test('parseRfc9557 reads the zone and the other annotations', () => {
+    const at = parseRfc9557('2026-12-01T14:30:00-05:00[America/Toronto][u-ca=iso8601]')
+    expect(at.timeZone).toBe('America/Toronto')
+    expect(at.annotations).toEqual({ 'u-ca': 'iso8601' })
+    expect(at.offsetMinutes).toBe(-300)
+    expect(parseRfc9557('2026-12-01T14:30:00Z[!UTC]').timeZone).toBe('UTC')
+    expect(() => parseRfc9557('2026-12-01T14:30:00Z')).toThrow(RangeError)
+  })
+
+  test('parseEpoch reads each unit exactly', () => {
+    expect(parseEpoch(1764599400, 's').epochMilliseconds).toBe(1764599400000)
+    expect(parseEpoch('1764599400123', 'ms').epochMilliseconds).toBe(1764599400123)
+    const ns = parseEpoch('1764599400123456789', 'ns')
+    expect(ns.epochNanoseconds).toBe(1764599400123456789n)
+    expect(ns.epochMilliseconds).toBe(1764599400123)
+    expect(parseEpoch(1764599400123456n, 'us').epochMilliseconds).toBe(1764599400123)
+    expect(parseEpoch(-1500, 'ms').epochMilliseconds).toBe(-1500)
+    expect(() => parseEpoch(1.5, 's')).toThrow(RangeError)
+    expect(() => parseEpoch('abc', 's')).toThrow(RangeError)
+  })
+})
+
+describe('durations and intervals', () => {
+  test('parseIsoDuration keeps each unit apart, with no conversion', () => {
+    const d = parseIsoDuration('P1Y2M3W4DT5H6M7.5S')
+    expect(d).toEqual({
+      sign: 1,
+      years: 1,
+      months: 2,
+      weeks: 3,
+      days: 4,
+      hours: 5,
+      minutes: 6,
+      seconds: 7,
+      milliseconds: 500,
+      microseconds: 0,
+      nanoseconds: 0,
+    })
+    expect(Object.isFrozen(d)).toBe(true)
+    expect(parseIsoDuration('-PT1M').minutes).toBe(-1)
+    expect(parseIsoDuration('PT0.000001S').microseconds).toBe(1)
+    for (const bad of ['P', 'PT', '1Y', 'P1.5Y', 'PT1H2X', 'P1D2Y']) {
+      expect(() => parseIsoDuration(bad), bad).toThrow(RangeError)
+    }
+  })
+
+  test('splitIsoInterval', () => {
+    expect(splitIsoInterval('2026-01-01/2026-02-01')).toEqual({
+      start: '2026-01-01',
+      end: '2026-02-01',
+    })
+    expect(splitIsoInterval('2026-01-01T00:00Z/PT1H')).toEqual({
+      start: '2026-01-01T00:00Z',
+      duration: 'PT1H',
+    })
+    expect(splitIsoInterval('P1D/2026-02-01')).toEqual({ duration: 'P1D', end: '2026-02-01' })
+    expect(splitIsoInterval('../2026-02-01')).toEqual({ end: '2026-02-01' })
+    expect(() => splitIsoInterval('P1D/PT1H')).toThrow(RangeError)
+    expect(() => splitIsoInterval('2026')).toThrow(RangeError)
+  })
+})
+
+test('parseRfc9557 rejects many brackets fast (no ReDoS)', () => {
+  for (const tail of ['['.repeat(50_000), '[a'.repeat(50_000), `[a${']'.repeat(50_000)}`]) {
+    withinCpu(200, () => expect(() => parseRfc9557(`2020-01-01T00:00Z${tail}`)).toThrow())
+  }
+  expect(parseRfc9557('2020-01-01T00:00Z[!UTC][u-ca=iso8601]').timeZone).toBe('UTC')
+})

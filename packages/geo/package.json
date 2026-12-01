@@ -1,0 +1,74 @@
+{
+  "name": "@millwork-ts/geo",
+  "version": "0.0.0",
+  "description": "Millwork codecs for WKT and geohash.",
+  "keywords": [
+    "geo",
+    "wkt",
+    "geohash",
+    "millwork",
+    "codec"
+  ],
+  "license": "MIT",
+  "author": "Joe Gaudet joe@joegaudet.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joegaudet/millwork.git",
+    "directory": "packages/geo"
+  },
+  "homepage": "https://joegaudet.com/millwork/",
+  "bugs": "https://github.com/joegaudet/millwork/issues",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./wkt": {
+      "types": "./dist/wkt.d.ts",
+      "default": "./dist/wkt.js"
+    },
+    "./geohash": {
+      "types": "./dist/geohash.d.ts",
+      "default": "./dist/geohash.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@millwork-ts/core": "workspace:^",
+    "betterknown": "^1.0.5",
+    "ngeohash": "^0.6.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@millwork-ts/core": "workspace:^",
+    "@types/ngeohash": "^0.6.8",
+    "betterknown": "^1.2.0",
+    "ngeohash": "^0.6.4"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "peerDependenciesMeta": {
+    "betterknown": {
+      "optional": true
+    },
+    "ngeohash": {
+      "optional": true
+    }
+  }
+}

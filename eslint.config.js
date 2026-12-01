@@ -1,0 +1,81 @@
+import js from '@eslint/js'
+import tseslint from 'typescript-eslint'
+
+export default tseslint.config(
+  {
+    ignores: [
+      '**/dist/**',
+      '**/*.d.ts',
+      '.claude/**',
+      // Standalone StackBlitz apps, each with its own tooling.
+      'examples/**',
+      'docs/**',
+      // The site assembled for a local preview (CONTRIBUTING.md, The website).
+      '_site/**',
+    ],
+  },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      '@typescript-eslint/consistent-type-imports': 'error',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+    },
+  },
+  {
+    files: ['packages/*/src/**/*.{ts,gts}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "BinaryExpression > UnaryExpression[operator='typeof']",
+          message: 'Check types with @sindresorhus/is (isString, isFunction, …), not typeof.',
+        },
+      ],
+    },
+  },
+  {
+    // Tests and build tooling are outside the publishable projects on purpose, so type-aware
+    // linting is pointed at a project that includes them.
+    files: [
+      '*.config.ts',
+      'eslint.config.js',
+      'packages/*/tsup.config.ts',
+      'packages/*/vitest.config.ts',
+      'packages/*/tests/**/*.ts',
+      'packages/*/tests/**/*.tsx',
+      'scripts/*.mjs',
+      // The Ember addon's entry points: plain JS that Ember's build loads.
+      'packages/*/addon-main.cjs',
+      'packages/*/app/**/*.js',
+    ],
+    languageOptions: {
+      parserOptions: {
+        projectService: false,
+        project: './tsconfig.tools.json',
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+  {
+    // ember-cli loads addon-main.cjs with require(), so it is CommonJS.
+    files: ['packages/*/addon-main.cjs'],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: { require: 'readonly', module: 'writable', __dirname: 'readonly' },
+    },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
+    files: ['scripts/*.mjs'],
+    languageOptions: {
+      globals: { console: 'readonly', fetch: 'readonly', process: 'readonly' },
+    },
+  },
+)

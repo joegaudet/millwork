@@ -1,2 +1,68 @@
-# millwork
-Shapes, values and wire codecs for WarpDrive and ember-data: money, dates, decimals and nested data as real objects
+# Millwork
+
+Shapes, values and wire codecs for WarpDrive and ember-data.
+
+Millwork takes rough wire data and makes finished parts: money, dates, decimals, phone
+numbers, colors and nested data, as real objects that compare by value.
+
+- A **value** is immutable. `Money`, a date and `LatLng` are values. To change one, set a new
+  one.
+- A **shape** is a nested object that you edit in place. It tracks its changes by path and can
+  roll back.
+
+The difference is the same as the difference between an entity and a value object. See
+[Entity vs Value Object](https://enterprisecraftsmanship.com/posts/entity-vs-value-object-the-ultimate-list-of-differences/).
+
+**Docs:** [joegaudet.com/millwork](https://joegaudet.com/millwork/) ·
+[Guide](https://joegaudet.com/millwork/guide/) · [API](https://joegaudet.com/millwork/api/) ·
+[llms.txt](https://joegaudet.com/millwork/llms.txt)
+
+## Example
+
+The server sends `{ "total": { "amount": "19.99", "currency": "USD" } }`. The record gives a
+`Money`:
+
+```ts
+import { shapeField, valueField } from '@millwork-ts/warp-drive'
+import { withDefaults } from '@warp-drive/core/reactive'
+
+export const InvoiceSchema = withDefaults({
+  type: 'invoice',
+  fields: [valueField('total', 'money', { wire: 'decimal' }), shapeField('billTo', Address)],
+})
+
+invoice.total.toDecimalString() // "19.99"
+invoice.total === invoice.total // true
+```
+
+## Packages
+
+| Package                                          | Peer library                             | Codecs                                                                        |
+| ------------------------------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------- |
+| [`@millwork-ts/core`](packages/core)             | none                                     | `money`, `decimal`, `latlng`, `url`, `uuid` and more; shapes and values       |
+| [`@millwork-ts/warp-drive`](packages/warp-drive) | `@warp-drive/core` 5.8 or later          | Transformations, schema fields, `checkout`, `@attr` transforms                |
+| [`@millwork-ts/temporal`](packages/temporal)     | `temporal-polyfill` (optional)           | `date`, `time`, `datetime`, `zoned-datetime`, `duration`, `interval` and more |
+| [`@millwork-ts/luxon`](packages/luxon)           | `luxon`                                  | the same date codecs                                                          |
+| [`@millwork-ts/date-fns`](packages/date-fns)     | `date-fns`, `@date-fns/tz`               | `date`, `datetime`, `epoch`, `duration`, `interval`, `zoned-datetime`         |
+| [`@millwork-ts/dayjs`](packages/dayjs)           | `dayjs`                                  | the date codecs, except `interval`                                            |
+| [`@millwork-ts/dinero`](packages/dinero)         | `dinero.js` v2                           | `dinero`                                                                      |
+| [`@millwork-ts/decimal`](packages/decimal)       | `decimal.js`, `big.js` or `bignumber.js` | `decimalCodec(lib)`                                                           |
+| [`@millwork-ts/phone`](packages/phone)           | `libphonenumber-js`                      | `phone`                                                                       |
+| [`@millwork-ts/color`](packages/color)           | `culori`                                 | `color`                                                                       |
+| [`@millwork-ts/quantity`](packages/quantity)     | `js-quantities`                          | `quantity`                                                                    |
+| [`@millwork-ts/semver`](packages/semver)         | `semver`                                 | `semver`                                                                      |
+| [`@millwork-ts/ip`](packages/ip)                 | `ipaddr.js`                              | `ip`, `cidr`                                                                  |
+| [`@millwork-ts/rrule`](packages/rrule)           | `rrule`                                  | `rrule`                                                                       |
+| [`@millwork-ts/cron`](packages/cron)             | `croner`                                 | `cron`                                                                        |
+| [`@millwork-ts/geo`](packages/geo)               | `ngeohash`, and a WKT library            | `wkt`, `geohash`                                                              |
+
+Millwork is part of the [Ember Workbench](https://joegaudet.com/ember-workbench/). For closed
+lists of strings, such as an order status, use [real-enums](https://joegaudet.com/real-enums/).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). The design decisions are in [docs/adr/](docs/adr/).
+
+## License
+
+MIT

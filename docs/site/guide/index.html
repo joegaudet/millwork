@@ -1,0 +1,1186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guide · Millwork</title>
+    <meta
+      name="description"
+      content="The Millwork guide: codecs and their wire forms, shapes and values, change tracking, WarpDrive SchemaRecord and legacy Model, validation, and custom codecs."
+    />
+    <link rel="canonical" href="https://joegaudet.com/millwork/guide/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Millwork" />
+    <meta property="og:title" content="The Millwork guide" />
+    <meta
+      property="og:description"
+      content="Codecs and their wire forms, shapes and values, change tracking, and both WarpDrive doors."
+    />
+    <meta property="og:url" content="https://joegaudet.com/millwork/guide/" />
+    <meta property="og:image" content="https://joegaudet.com/millwork/social-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.0.6/css/pico.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap"
+    />
+    <link rel="stylesheet" href="../site.css" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="text/plain" href="../llms.txt" title="llms.txt" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+  </head>
+  <body>
+    <nav class="site-nav">
+      <div class="container">
+        <ul>
+          <li class="brand">
+            <a href="../" class="brand-link"
+              ><img src="../logo.svg" alt="" width="28" height="28" /><strong>Millwork</strong></a
+            >
+          </li>
+        </ul>
+        <ul>
+          <li><a href="./" aria-current="page">Guide</a></li>
+          <li><a href="../api/">API</a></li>
+          <li class="wide-only"><a href="../#packages">Packages</a></li>
+          <li><a href="https://github.com/joegaudet/millwork">GitHub</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="container guide">
+      <aside class="guide-toc" aria-label="Guide contents">
+        <nav>
+          <p class="eyebrow">Getting started</p>
+          <ul>
+            <li><a href="#install">Install</a></li>
+            <li><a href="#terms">Shapes and values</a></li>
+          </ul>
+          <p class="eyebrow">Codecs</p>
+          <ul>
+            <li><a href="#codecs">The codec contract</a></li>
+            <li><a href="#core-codecs">Core codecs</a></li>
+            <li><a href="#dates">Dates and times</a></li>
+            <li><a href="#money">Money and decimals</a></li>
+            <li><a href="#more-codecs">Contact, geo and more</a></li>
+          </ul>
+          <p class="eyebrow">Shapes and values</p>
+          <ul>
+            <li><a href="#shapes">Declare a shape</a></li>
+            <li><a href="#tracked">Change tracking</a></li>
+            <li><a href="#values">Value classes</a></li>
+          </ul>
+          <p class="eyebrow">WarpDrive</p>
+          <ul>
+            <li><a href="#schema-record">SchemaRecord</a></li>
+            <li><a href="#legacy">Legacy Model</a></li>
+            <li><a href="#limits">Known limits</a></li>
+          </ul>
+          <p class="eyebrow">Going further</p>
+          <ul>
+            <li><a href="#validation">Validation</a></li>
+            <li><a href="#own-codec">Write a codec</a></li>
+            <li><a href="#agents">For AI agents</a></li>
+          </ul>
+          <p class="eyebrow">Reference</p>
+          <ul>
+            <li><a href="../api/">API</a></li>
+          </ul>
+        </nav>
+      </aside>
+
+      <section id="install">
+        <p class="eyebrow">Getting started</p>
+        <h2>Install</h2>
+        <p>
+          Core holds the codec contract, shapes, values and every codec that needs no peer library.
+          The WarpDrive adapter wires them into a store. Add other packages only for the libraries
+          you use.
+        </p>
+        <pre><code class="language-bash">pnpm add @millwork-ts/core @millwork-ts/warp-drive
+# a date library, if you read dates
+pnpm add @millwork-ts/temporal temporal-polyfill</code></pre>
+        <p>
+          WarpDrive and ember-data 5.8 or later. Core and every codec package import nothing from
+          Ember or WarpDrive, so you can use the codecs anywhere.
+        </p>
+      </section>
+
+      <section id="terms">
+        <p class="eyebrow">Getting started</p>
+        <h2>Shapes and values</h2>
+        <p>
+          A record is an entity: it has an id, and the store tracks it. The parts inside a record
+          have no id. Millwork has two kinds of part, after the
+          <a
+            href="https://enterprisecraftsmanship.com/posts/entity-vs-value-object-the-ultimate-list-of-differences/"
+            >entity vs value object</a
+          >
+          split.
+        </p>
+        <ul>
+          <li>
+            A <strong>value</strong> is immutable. <code>Money</code>, a date and a
+            <code>LatLng</code> are values. To change one, set a new one. Two values are equal when
+            their codec <code>equals</code> says so.
+          </li>
+          <li>
+            A <strong>shape</strong> is a nested object that you edit in place, such as an address
+            in a form. It tracks each change by path and rolls back by path.
+          </li>
+        </ul>
+        <p>
+          A <strong>codec</strong> turns one raw wire value into a value and back. Shapes are made
+          of fields, and each field can name a codec.
+        </p>
+      </section>
+
+      <section id="codecs">
+        <p class="eyebrow">Codecs</p>
+        <h2>The codec contract</h2>
+        <p>
+          A codec is a frozen object with a name and four functions. Every codec in Millwork comes
+          from <code>defineCodec</code>, which adds the rules for <code>null</code>, errors and
+          freezing.
+        </p>
+        <div class="table-wrap">
+          <table class="striped">
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">What it does</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>name</code></td>
+                <td>The name a field uses in a schema, such as <code>'money'</code>.</td>
+              </tr>
+              <tr>
+                <td><code>hydrate(raw, options)</code></td>
+                <td>
+                  Raw wire value to value. Forgiving: bad data gives <code>undefined</code>. It
+                  never throws.
+                </td>
+              </tr>
+              <tr>
+                <td><code>serialize(value, options)</code></td>
+                <td>
+                  Value back to the wire form. Strict: a value of the wrong type throws a
+                  <code>TypeError</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>equals(a, b)</code></td>
+                <td>Compares two values. Dirty checks use it.</td>
+              </tr>
+              <tr>
+                <td><code>isValue(input)</code></td>
+                <td>A type guard for the value type.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Bad data is <code>undefined</code></h3>
+        <p>
+          When a codec cannot read a raw value, the field reads <code>undefined</code> and Millwork
+          sends a report. One bad field does not fail the whole response. By default the report is
+          one <code>console.warn</code> for each codec and raw value. Send it somewhere else with
+          <code>onInvalid</code>:
+        </p>
+        <pre><code class="language-ts">import { onInvalid } from '@millwork-ts/core'
+
+onInvalid(({ codec, raw, error }) => {
+  myErrorTracker.capture(error, { extra: { codec, raw } })
+})
+
+onInvalid(undefined) // back to the default warning</code></pre>
+        <p>
+          <code>null</code> and a missing value read as <code>undefined</code> with no report. To
+          keep <code>null</code> as <code>null</code>, wrap the codec: <code>nullable(money)</code>.
+        </p>
+        <h3>Equality</h3>
+        <p>
+          Each codec decides what "the same" means. <code>money</code> compares the currency and the
+          amount at a common scale, so <code>19.99 USD</code> equals <code>19.990 USD</code>. luxon
+          <code>datetime</code> compares the instant. A record field that is set to an equal value
+          is not dirty.
+        </p>
+      </section>
+
+      <section id="core-codecs">
+        <p class="eyebrow">Codecs</p>
+        <h2>Core codecs</h2>
+        <p>
+          These need no peer library. Each one is a named export of <code>@millwork-ts/core</code>,
+          and the store knows each one by its name.
+        </p>
+        <div class="table-wrap">
+          <table class="striped">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Value</th>
+                <th scope="col">Wire</th>
+                <th scope="col">Options</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>money</code></td>
+                <td><code>Money</code></td>
+                <td>See <a href="#money">money</a></td>
+                <td><code>wire</code>, <code>currency</code></td>
+              </tr>
+              <tr>
+                <td><code>decimal</code></td>
+                <td><code>Decimal</code></td>
+                <td><code>"123.4500"</code></td>
+                <td><code>scale</code></td>
+              </tr>
+              <tr>
+                <td><code>bigint</code></td>
+                <td><code>bigint</code></td>
+                <td><code>"9007199254740993"</code></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td><code>number-string</code></td>
+                <td><code>number</code></td>
+                <td><code>"42"</code>, <code>"NaN"</code>, <code>"Infinity"</code></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td><code>percent</code></td>
+                <td><code>Percent</code></td>
+                <td><code>0.15</code>, <code>15</code> or <code>1500</code></td>
+                <td>
+                  <code>unit</code>: <code>'fraction'</code>, <code>'percent'</code>,
+                  <code>'bps'</code>; <code>as</code>: <code>'number'</code>,
+                  <code>'string'</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>ratio</code></td>
+                <td>frozen <code>{ num, den }</code></td>
+                <td><code>"16:9"</code>, <code>{ num, den }</code></td>
+                <td><code>wire</code>: <code>'string'</code>, <code>'object'</code></td>
+              </tr>
+              <tr>
+                <td><code>boolean-ish</code></td>
+                <td><code>boolean</code></td>
+                <td><code>"true"</code>, <code>"1"</code>, <code>"Y"</code>, <code>1</code></td>
+                <td><code>true</code>, <code>false</code>: the raw to write</td>
+              </tr>
+              <tr>
+                <td><code>url</code></td>
+                <td>frozen <code>URL</code></td>
+                <td>
+                  a URL string; only <code>http:</code>, <code>https:</code>,
+                  <code>mailto:</code> and <code>tel:</code> by default
+                </td>
+                <td>
+                  <code>base</code>, <code>protocols</code> (a list, or <code>'*'</code> for all)
+                </td>
+              </tr>
+              <tr>
+                <td><code>email</code></td>
+                <td><code>string</code></td>
+                <td>domain in lower case</td>
+                <td></td>
+              </tr>
+              <tr>
+                <td><code>uuid</code>, <code>ulid</code></td>
+                <td><code>string</code></td>
+                <td>lower case; <code>ulidTime(id)</code> gives the time</td>
+                <td></td>
+              </tr>
+              <tr>
+                <td><code>snowflake</code></td>
+                <td><code>bigint</code></td>
+                <td>a 64-bit id string; <code>snowflakeTime(id, epoch)</code></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td>
+                  <code>country</code>, <code>currency-code</code>, <code>language</code>,
+                  <code>locale</code>, <code>time-zone</code>
+                </td>
+                <td><code>string</code></td>
+                <td>ISO codes, BCP 47 tags, IANA zone ids</td>
+                <td></td>
+              </tr>
+              <tr>
+                <td><code>latlng</code></td>
+                <td>frozen <code>{ lat, lng }</code></td>
+                <td>
+                  <code>{ lat, lng }</code>, <code>{ latitude, longitude }</code>,
+                  <code>[a, b]</code>, <code>"a,b"</code>
+                </td>
+                <td>
+                  <code>order</code>: <code>'latlng'</code>, <code>'lnglat'</code>;
+                  <code>wire</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>geojson</code></td>
+                <td>frozen GeoJSON</td>
+                <td>RFC 7946</td>
+                <td></td>
+              </tr>
+              <tr>
+                <td><code>bytes</code></td>
+                <td><code>Uint8Array</code></td>
+                <td>base64, base64url, hex</td>
+                <td><code>encoding</code></td>
+              </tr>
+              <tr>
+                <td><code>byte-size</code></td>
+                <td><code>number</code></td>
+                <td><code>1048576</code>, <code>"1 MiB"</code></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td><code>bitflags</code></td>
+                <td><code>ReadonlySet&lt;string&gt;</code></td>
+                <td>an integer</td>
+                <td><code>flags</code>: the names, bit 0 first</td>
+              </tr>
+              <tr>
+                <td><code>mime-type</code></td>
+                <td>frozen <code>{ type, subtype, parameters }</code></td>
+                <td><code>"text/html; charset=utf-8"</code></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td><code>i18n-text</code></td>
+                <td><code>I18nText</code>, with <code>.for(locale, fallbacks)</code></td>
+                <td><code>{ "en": "…", "fr": "…" }</code></td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Codecs from codecs</h3>
+        <p>
+          <code>arrayOf</code>, <code>nullable</code>, <code>setOf</code>, <code>mapOf</code> and
+          <code>rangeOf</code> wrap another codec. Their options go under <code>of</code>.
+          <code>rangeOf</code> reads <code>{ start, end }</code>, <code>[a, b]</code>, ISO
+          <code>"a/b"</code> and Postgres <code>"[a,b)"</code>. Pass the codec object to a field,
+          because the store knows these by the object, not by a name.
+        </p>
+        <pre><code class="language-ts">import { decimal, rangeOf } from '@millwork-ts/core'
+import { valueField } from '@millwork-ts/warp-drive'
+
+valueField('priceBand', rangeOf(decimal), { wire: 'postgres', of: { scale: 2 } })</code></pre>
+      </section>
+
+      <section id="dates">
+        <p class="eyebrow">Codecs</p>
+        <h2>Dates and times</h2>
+        <p>
+          Core has no date type. Pick one date package. Each one gives the same codec names, with
+          the type of its library. Each <code>codecs</code> record has every codec two times: by
+          kind (<code>date</code>) and with a prefix (<code>luxon:date</code>). Use the prefix if
+          you register two date packages.
+        </p>
+        <div class="table-wrap">
+          <table class="striped">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Wire</th>
+                <th scope="col">temporal</th>
+                <th scope="col">luxon</th>
+                <th scope="col">date-fns</th>
+                <th scope="col">dayjs</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>date</code></td>
+                <td><code>"2026-12-01"</code></td>
+                <td><code>PlainDate</code></td>
+                <td><code>DateTime</code></td>
+                <td><code>FrozenDate</code></td>
+                <td><code>Dayjs</code></td>
+              </tr>
+              <tr>
+                <td><code>time</code></td>
+                <td><code>"14:30"</code>, <code>"14:30:00.000"</code></td>
+                <td><code>PlainTime</code></td>
+                <td><code>DateTime</code></td>
+                <td>no</td>
+                <td><code>Dayjs</code></td>
+              </tr>
+              <tr>
+                <td><code>local-datetime</code></td>
+                <td><code>"2026-12-01T14:30:00"</code></td>
+                <td><code>PlainDateTime</code></td>
+                <td><code>DateTime</code></td>
+                <td>no</td>
+                <td><code>Dayjs</code></td>
+              </tr>
+              <tr>
+                <td><code>datetime</code></td>
+                <td>RFC 3339, with an offset or <code>Z</code></td>
+                <td><code>Instant</code></td>
+                <td><code>DateTime</code></td>
+                <td><code>FrozenDate</code></td>
+                <td><code>Dayjs</code></td>
+              </tr>
+              <tr>
+                <td><code>zoned-datetime</code></td>
+                <td><code>"…-05:00[America/Toronto]"</code>, <code>{ at, zone }</code></td>
+                <td><code>ZonedDateTime</code></td>
+                <td><code>DateTime</code></td>
+                <td><code>FrozenTZDate</code>, from <code>/tz</code></td>
+                <td><code>Dayjs</code></td>
+              </tr>
+              <tr>
+                <td><code>epoch</code></td>
+                <td>a number, or a string for large values</td>
+                <td><code>Instant</code></td>
+                <td><code>DateTime</code></td>
+                <td><code>FrozenDate</code></td>
+                <td><code>Dayjs</code></td>
+              </tr>
+              <tr>
+                <td><code>year-month</code></td>
+                <td><code>"2026-12"</code></td>
+                <td><code>PlainYearMonth</code></td>
+                <td><code>DateTime</code></td>
+                <td>no</td>
+                <td><code>Dayjs</code></td>
+              </tr>
+              <tr>
+                <td><code>duration</code></td>
+                <td>ISO 8601 <code>"PT1H30M"</code>, or a number</td>
+                <td><code>Duration</code></td>
+                <td><code>Duration</code></td>
+                <td>frozen <code>Duration</code></td>
+                <td>dayjs duration</td>
+              </tr>
+              <tr>
+                <td><code>interval</code></td>
+                <td><code>"a/b"</code>, <code>"a/PT1H"</code>, <code>{ start, end }</code></td>
+                <td>frozen <code>{ start, end }</code></td>
+                <td><code>Interval</code></td>
+                <td>frozen <code>Interval</code></td>
+                <td>no</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table class="striped">
+            <thead>
+              <tr>
+                <th scope="col">Option</th>
+                <th scope="col">Codecs</th>
+                <th scope="col">Use</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>keepOffset</code></td>
+                <td><code>datetime</code></td>
+                <td>
+                  luxon and dayjs write the offset of the wire. Temporal <code>Instant</code> and
+                  <code>Date</code> have no offset, so they always write <code>Z</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>unit</code></td>
+                <td><code>epoch</code></td>
+                <td>
+                  <code>'s'</code>, <code>'ms'</code> (default), <code>'us'</code>,
+                  <code>'ns'</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>unit</code></td>
+                <td><code>duration</code></td>
+                <td>
+                  <code>'iso'</code> (default), <code>'s'</code>, <code>'ms'</code>. Months and
+                  years never become a number.
+                </td>
+              </tr>
+              <tr>
+                <td><code>wire: 'object'</code></td>
+                <td><code>zoned-datetime</code>, <code>interval</code></td>
+                <td>
+                  Write <code>{ at, zone }</code> or <code>{ start, end }</code>. Both forms are
+                  read.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">
+          A date-only string is never read with <code>new Date("2026-12-01")</code>. That gives UTC
+          midnight, which is the day before in western time zones. Temporal needs
+          <code>temporal-polyfill</code> in browsers that do not ship it: import
+          <code>'temporal-polyfill/global'</code> once.
+        </p>
+      </section>
+
+      <section id="money">
+        <p class="eyebrow">Codecs</p>
+        <h2>Money and decimals</h2>
+        <p>
+          The core <code>money</code> codec gives a <code>Money</code>: a <code>bigint</code>
+          amount, an ISO 4217 currency and a scale. It reads a float amount, but it never writes
+          one.
+        </p>
+        <div class="table-wrap">
+          <table class="striped">
+            <thead>
+              <tr>
+                <th scope="col"><code>wire</code></th>
+                <th scope="col">Raw</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>'minor'</code> (default)</td>
+                <td><code>{ "amount": 1999, "currency": "USD" }</code></td>
+              </tr>
+              <tr>
+                <td><code>'decimal'</code></td>
+                <td><code>{ "amount": "19.99", "currency": "USD" }</code></td>
+              </tr>
+              <tr>
+                <td><code>'snapshot'</code></td>
+                <td>a dinero.js v2 snapshot</td>
+              </tr>
+              <tr>
+                <td><code>'minor-scaled'</code></td>
+                <td><code>{ "amount": 19990, "currency": "USD", "scale": 3 }</code></td>
+              </tr>
+              <tr>
+                <td><code>'amount'</code></td>
+                <td><code>1999</code>, with the currency in the <code>currency</code> option</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <pre><code class="language-ts">import { Money } from '@millwork-ts/core'
+
+const price = Money.fromDecimal('19.99', 'USD')
+price.toDecimalString() // "19.99"
+String(price) // "19.99 USD"
+price.equals(Money.fromMinor(1999, 'USD')) // true</code></pre>
+        <p>
+          Core <code>Money</code> holds the amount. For arithmetic and allocation, use
+          <code>@millwork-ts/dinero</code>: the <code>dinero</code> codec reads the same five wire
+          forms into a dinero.js object. <code>@millwork-ts/decimal</code> makes a codec for
+          <code>decimal.js</code>, <code>big.js</code> or <code>bignumber.js</code>:
+        </p>
+        <pre><code class="language-ts">import Decimal from 'decimal.js'
+import { decimalCodec } from '@millwork-ts/decimal'
+import { registerCodecs } from '@millwork-ts/core'
+
+// The default name is 'big-decimal', so it does not clash with the core 'decimal'.
+registerCodecs({ 'big-decimal': decimalCodec(Decimal) })</code></pre>
+      </section>
+
+      <section id="more-codecs">
+        <p class="eyebrow">Codecs</p>
+        <h2>Contact, geo and more</h2>
+        <p>Each of these packages wraps one library. The full options are in each README.</p>
+        <div class="table-wrap">
+          <table class="striped">
+            <thead>
+              <tr>
+                <th scope="col">Package</th>
+                <th scope="col">Name</th>
+                <th scope="col">Wire</th>
+                <th scope="col">Options</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>@millwork-ts/phone</code></td>
+                <td><code>phone</code></td>
+                <td>E.164 <code>"+14165551234"</code>; national with a country</td>
+                <td><code>defaultCountry</code>, <code>metadata</code></td>
+              </tr>
+              <tr>
+                <td><code>@millwork-ts/color</code></td>
+                <td><code>color</code></td>
+                <td>
+                  hex, <code>rgb()</code>, <code>hsl()</code>, <code>oklch()</code>, an rgb object
+                </td>
+                <td><code>format</code>: the form to write</td>
+              </tr>
+              <tr>
+                <td><code>@millwork-ts/quantity</code></td>
+                <td><code>quantity</code></td>
+                <td><code>{ "value": 12.5, "unit": "kg" }</code>, <code>"12.5 kg"</code></td>
+                <td><code>wire</code>: <code>'object'</code>, <code>'string'</code></td>
+              </tr>
+              <tr>
+                <td><code>@millwork-ts/semver</code></td>
+                <td><code>semver</code></td>
+                <td><code>"1.2.3-beta.1"</code></td>
+                <td><code>loose</code></td>
+              </tr>
+              <tr>
+                <td><code>@millwork-ts/ip</code></td>
+                <td><code>ip</code>, <code>cidr</code></td>
+                <td><code>"192.168.0.1"</code>, <code>"::1"</code>, <code>"10.0.0.0/8"</code></td>
+                <td><code>unmapIPv4</code></td>
+              </tr>
+              <tr>
+                <td><code>@millwork-ts/rrule</code></td>
+                <td><code>rrule</code></td>
+                <td><code>"FREQ=WEEKLY;BYDAY=MO,WE"</code></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td><code>@millwork-ts/cron</code></td>
+                <td><code>cron</code></td>
+                <td><code>"0 9 * * 1-5"</code></td>
+                <td><code>dialect</code>: <code>'unix'</code>, <code>'seconds'</code></td>
+              </tr>
+              <tr>
+                <td><code>@millwork-ts/geo</code></td>
+                <td><code>wkt</code>, <code>geohash</code></td>
+                <td>WKT <code>"POINT(-79.38 43.65)"</code>, <code>"dpz83d"</code></td>
+                <td><code>precision</code> (geohash)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Register a package codec before the store asks for its Transformations:
+          <code>registerCodecs(codecs)</code>, with the <code>codecs</code> record of the package.
+          See <a href="#schema-record">SchemaRecord</a>.
+        </p>
+      </section>
+
+      <section id="shapes">
+        <p class="eyebrow">Shapes and values</p>
+        <h2>Declare a shape</h2>
+        <p>
+          A shape class extends <code>Shape</code> and has a static <code>type</code>. The
+          <code>type</code> is its name in schemas, because minifiers rename classes. Each
+          <code>type</code> must be unique: a second class with the same <code>type</code> throws.
+        </p>
+        <pre><code class="language-ts">import { Shape, field, type LatLng, type Money, type ShapeArray } from '@millwork-ts/core'
+
+export class Address extends Shape {
+  static override type = 'address'
+
+  @field declare city: string // plain JSON
+  @field declare zip: string
+  @field('latlng', { optional: true }) declare location?: LatLng // a codec
+}
+
+export class LineItem extends Shape {
+  static override type = 'line-item'
+
+  @field declare sku: string
+  @field declare qty: number
+  @field('money', { wire: 'decimal' }) declare price: Money
+}
+
+export class Order extends Shape {
+  static override type = 'order-draft'
+
+  @field(Address) declare shipTo: Address // a nested shape
+  @field(LineItem, { array: true, key: 'sku' }) declare items: ShapeArray&lt;LineItem&gt;
+}</code></pre>
+        <p>
+          Ember compiles legacy decorators, so the fields use <code>declare</code>. With standard
+          decorators, write <code>@field accessor city!: string</code>.
+        </p>
+        <h3>The JSON form</h3>
+        <p>
+          <code>shape({ type, fields })</code> and <code>value({ type, fields })</code> make a class
+          with the same power, for example from a schema that the server sends.
+        </p>
+        <pre><code class="language-ts">import { shape } from '@millwork-ts/core'
+
+export const Contact = shape({
+  type: 'contact',
+  fields: [
+    { name: 'name' },
+    { name: 'email', codec: 'email' },
+    { name: 'home', shape: Address, optional: true },
+  ],
+})</code></pre>
+        <h3>Polymorphic fields</h3>
+        <p>
+          Give a map of discriminator values to classes. The key is <code>$type</code> by default.
+          It stays in the raw value, so it goes back to the server.
+        </p>
+        <pre><code class="language-ts">export class Card extends Shape {
+  static override type = 'card'
+  @field declare last4: string
+}
+
+export class Bank extends Shape {
+  static override type = 'bank'
+  @field declare iban: string
+}
+
+export class Checkout extends Shape {
+  static override type = 'checkout'
+
+  // { "$type": "card", "last4": "4242" } reads as a Card
+  @field({ card: Card, bank: Bank }) declare payment: Card | Bank | undefined
+  // { "kind": "bank", "iban": "…" } reads as a Bank
+  @field({ card: Card, bank: Bank }, { discriminator: 'kind' }) declare refund?: Card | Bank
+}</code></pre>
+        <p>An unknown discriminator, or no raw value, reads as <code>undefined</code>.</p>
+      </section>
+
+      <section id="tracked">
+        <p class="eyebrow">Shapes and values</p>
+        <h2>Change tracking</h2>
+        <p>
+          Shapes and shape arrays have the <code>Tracked</code> API. A shape keeps no change log: it
+          compares the local raw value with the remote raw value at each path, with each codec
+          <code>equals</code>. So the record API and a server push never get out of step with it.
+        </p>
+        <pre><code class="language-ts">order.shipTo.city = 'Montreal'
+order.shipTo.zip = 'H2X'
+
+order.shipTo.isDirty // true
+order.shipTo.changes()
+// [{ kind: 'set', path: ['city'], from: 'Toronto', to: 'Montreal' },
+//  { kind: 'set', path: ['zip'], from: 'M5V', to: 'H2X' }]
+
+order.shipTo.rollback(['city']) // undo one field
+order.shipTo.rollback() // undo everything</code></pre>
+        <p>Set a field back to its remote value and the change is gone: no flag stays on.</p>
+        <h3>Shape arrays</h3>
+        <p>
+          A shape array is a frozen array. Change it with <code>add</code>, <code>remove</code> and
+          <code>move</code>, so each change is tracked. A member is named by its <code>key</code>,
+          or by its index when the field has no key.
+        </p>
+        <pre><code class="language-ts">order.items.add({ sku: 'c', qty: 3 }) // at the end
+order.items.add({ sku: 'z', qty: 1 }, 0) // at an index
+order.items.remove('a') // by key, by index, or the shape itself
+order.items.move(0, 2)
+
+order.items.changes()
+// [{ kind: 'remove', path: ['a'], … }, { kind: 'add', path: ['c'], … }, …]
+
+order.items.rollback(['a']) // puts 'a' back at its remote index</code></pre>
+        <div class="table-wrap">
+          <table class="striped">
+            <thead>
+              <tr>
+                <th scope="col"><code>kind</code></th>
+                <th scope="col"><code>from</code> and <code>to</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>set</code></td>
+                <td>A leaf gives its hydrated values. A whole shape gives raw JSON.</td>
+              </tr>
+              <tr>
+                <td><code>add</code>, <code>remove</code></td>
+                <td>The raw JSON of the member.</td>
+              </tr>
+              <tr>
+                <td><code>move</code></td>
+                <td>The lists of member keys.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">
+          Do not change the key of a member while you edit it. The key is how a change finds its
+          member.
+        </p>
+      </section>
+
+      <section id="values">
+        <p class="eyebrow">Shapes and values</p>
+        <h2>Value classes</h2>
+        <p>
+          A <code>Value</code> class is an immutable value made of fields. A write throws a
+          <code>TypeError</code>. To change one, make a copy with <code>with()</code>.
+        </p>
+        <pre><code class="language-ts">import { Money, Value, field } from '@millwork-ts/core'
+
+export class Price extends Value {
+  static override type = 'price'
+
+  @field('money', { wire: 'decimal' }) declare amount: Money
+  @field declare label: string
+}
+
+const full = new Price({ amount: Money.fromDecimal('19.99', 'USD'), label: 'Full' })
+const sale = full.with({ label: 'Sale' })
+
+full.label = 'Sale' // TypeError
+full.equals(sale) // false: field by field, with each codec equals</code></pre>
+        <p>
+          A value class is also a codec, <code>Price.codec</code>. So a record field and a legacy
+          transform take the class with no extra code: <code>valueField('price', Price)</code>.
+        </p>
+      </section>
+
+      <section id="schema-record">
+        <p class="eyebrow">WarpDrive</p>
+        <h2>SchemaRecord</h2>
+        <p>
+          Every Millwork field is a <code>kind: 'field'</code> with a Millwork Transformation. The
+          cache keeps the raw JSON, and the record gives the value or the shape. Give the store
+          every Transformation with one call:
+        </p>
+        <pre><code class="language-ts">// app/services/store.ts
+import { codecs as temporal } from '@millwork-ts/temporal'
+import { registerCodecs, transformations } from '@millwork-ts/warp-drive'
+import { useLegacyStore } from '@warp-drive/legacy'
+import { JSONAPICache } from '@warp-drive/json-api'
+import { InvoiceSchema, OrderSchema } from './schemas'
+
+// Core codecs are in the registry already. Add package codecs first:
+// transformations() reads the registry when you call it.
+registerCodecs(temporal)
+
+export default useLegacyStore({
+  linksMode: true,
+  cache: JSONAPICache,
+  schemas: [OrderSchema, InvoiceSchema],
+  transformations: transformations(),
+})</code></pre>
+        <div class="table-wrap">
+          <table class="striped">
+            <thead>
+              <tr>
+                <th scope="col">Helper</th>
+                <th scope="col">Field</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>valueField(name, codec?, options?)</code></td>
+                <td>
+                  A value. The codec is a name, a codec object or a <code>Value</code> class. With
+                  no codec, a plain field.
+                </td>
+              </tr>
+              <tr>
+                <td><code>valueArrayField(name, codec, options?)</code></td>
+                <td>A list of values. The codec runs on each element.</td>
+              </tr>
+              <tr>
+                <td><code>shapeField(name, Class, options?)</code></td>
+                <td>A shape, or a map of classes for a polymorphic shape.</td>
+              </tr>
+              <tr>
+                <td><code>shapeArrayField(name, Class, { key })</code></td>
+                <td>A <code>ShapeArray</code>. <code>key</code> names the member identity.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <pre><code class="language-ts">// app/schemas.ts
+import { withDefaults } from '@warp-drive/core/reactive'
+import { shapeArrayField, shapeField, valueField } from '@millwork-ts/warp-drive'
+
+export const InvoiceSchema = withDefaults({
+  type: 'invoice',
+  fields: [
+    valueField('total', 'money', { wire: 'decimal' }),
+    valueField('issuedOn', 'date'),
+    valueField('price', Price),
+    shapeField('billTo', Address),
+    shapeArrayField('items', LineItem, { key: 'sku' }),
+    shapeField('payment', { card: Card, bank: Bank }, { discriminator: '$type' }),
+  ],
+})</code></pre>
+        <p>
+          A field read is memoized: <code>invoice.total === invoice.total</code>. A new raw value
+          from the server gives a new value.
+        </p>
+        <h3>Polaris records: <code>checkout</code></h3>
+        <p>
+          A Polaris record is immutable. Edit a copy from <code>checkout</code>, and import it from
+          <code>@millwork-ts/warp-drive</code>: the Millwork version records the store, so the copy
+          can read its remote values for dirty state and rollback.
+        </p>
+        <pre><code class="language-ts">import { checkout } from '@millwork-ts/warp-drive'
+
+const draft = await checkout(invoice)
+draft.billTo.city = 'Montreal'
+draft.billTo.isDirty // true</code></pre>
+        <p>
+          A record from a <code>withDefaults</code> schema on a legacy-mode store is editable with
+          no <code>checkout</code>.
+        </p>
+      </section>
+
+      <section id="legacy">
+        <p class="eyebrow">WarpDrive</p>
+        <h2>Legacy Model</h2>
+        <p>
+          The <code>@millwork-ts/warp-drive/legacy</code> entry loads no WarpDrive code at run time.
+          It gives <code>@attr</code> transforms for values, and a class form for records with
+          shapes.
+        </p>
+        <h3>Values on a Model: <code>@attr</code> transforms</h3>
+        <p>
+          Each core codec is an app transform already, so <code>@attr('money')</code> needs no file
+          in your app. The <code>@attr</code> options go to the codec.
+        </p>
+        <pre><code class="language-ts">import Model, { attr } from '@ember-data/model'
+import type { Money } from '@millwork-ts/core'
+import type { MoneyTransform } from '@millwork-ts/warp-drive/legacy'
+
+export default class Order extends Model {
+  @attr&lt;MoneyTransform&gt;('money', { wire: 'decimal' }) declare total: Money
+}</code></pre>
+        <p>
+          A codec from another package needs <code>registerTransforms</code> in an instance
+          initializer. It adds the codecs to the registry and to the app as
+          <code>transform:&lt;name&gt;</code>.
+        </p>
+        <pre><code class="language-ts">// app/instance-initializers/millwork.ts
+import type ApplicationInstance from '@ember/application/instance'
+import { datetime, duration } from '@millwork-ts/luxon'
+import { registerTransforms } from '@millwork-ts/warp-drive/legacy'
+
+export function initialize(owner: ApplicationInstance) {
+  registerTransforms(owner, { datetime, duration })
+}
+
+export default { initialize }</code></pre>
+        <p class="note">
+          ember-data runs an <code>@attr</code> transform only in a serializer.
+          <code>store.push</code> does not run it, so a pushed <code>Model</code> record shows the
+          raw value. For pushed data, use a schema field (<code>valueField</code>).
+        </p>
+        <h3>Shapes: the class form</h3>
+        <p>
+          A <code>Model</code> attribute cannot hold a shape. Put the fields on a plain class with
+          <code>@value</code>, <code>@shape</code> and <code>@shapeArray</code>, and make a
+          legacy-mode schema from it. The record stays editable with no <code>checkout</code>, and
+          <code>rollbackAttributes()</code> works for the whole record.
+        </p>
+        <pre><code class="language-ts">import type { Money, ShapeArray } from '@millwork-ts/core'
+import { modelSchema, shape, shapeArray, value } from '@millwork-ts/warp-drive/legacy'
+import { withDefaults } from '@warp-drive/legacy/model/migration-support'
+
+class OrderFields {
+  @value() declare customer: string // plain
+  @value('money', { wire: 'decimal' }) declare total: Money
+  @shape(Address) declare shipTo: Address
+  @shapeArray(LineItem, { key: 'sku' }) declare items: ShapeArray&lt;LineItem&gt;
+  @shape({ card: Card, bank: Bank }) declare payment: Card | Bank | undefined
+}
+
+export const OrderSchema = withDefaults(modelSchema('order', OrderFields))</code></pre>
+        <p>
+          Give <code>OrderSchema</code> to the store with <code>useLegacyStore</code>, as in
+          <a href="#schema-record">SchemaRecord</a>.
+        </p>
+      </section>
+
+      <section id="limits">
+        <p class="eyebrow">WarpDrive</p>
+        <h2>Known limits</h2>
+        <p>
+          WarpDrive has some sharp edges under nested data. Millwork works around them. Each
+          decision has a record on GitHub.
+        </p>
+        <ul>
+          <li>
+            <strong>Shapes write the whole top-level value.</strong> The nested write path of the
+            JSON:API cache loses sibling edits, and throws on a field with no remote value. So a
+            shape write copies one top-level value. This costs more for a large shape.
+            <a
+              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0005-nested-write-strategy.md"
+              >ADR 0005</a
+            >
+          </li>
+          <li>
+            <strong>Codecs use <code>kind: 'field'</code>, never <code>'object'</code>.</strong>
+            <code>kind: 'object'</code> removes the prototype, so a <code>Money</code> would arrive
+            as a plain object. Raw values in the cache are always JSON.
+            <a
+              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0001-codec-field-kind.md"
+              >ADR 0001</a
+            >
+          </li>
+          <li>
+            <strong>Shapes are not <code>schema-object</code> fields.</strong> WarpDrive tools do
+            not see the nested fields of a shape. The Millwork class holds them.
+            <a
+              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0007-shape-field-kind.md"
+              >ADR 0007</a
+            >
+          </li>
+          <li>
+            <strong>Use the Millwork <code>checkout</code>.</strong> WarpDrive has no public link
+            from a copy to its store. The WarpDrive <code>checkout</code> works only if the app read
+            the immutable record first.
+            <a
+              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0009-checkout-store.md"
+              >ADR 0009</a
+            >
+          </li>
+          <li>
+            <strong>A <code>Model</code> attribute cannot hold a shape</strong>, and
+            <code>store.push</code> does not run <code>@attr</code> transforms.
+            <a
+              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0003-legacy-door-base.md"
+              >ADR 0003</a
+            >,
+            <a
+              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0012-legacy-door-and-registration.md"
+              >ADR 0012</a
+            >
+          </li>
+          <li>
+            <strong>A push gives a new value</strong>, also when the JSON is equal. Code that
+            compares by reference sees new data.
+            <a href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0008-memo-keys.md"
+              >ADR 0008</a
+            >
+          </li>
+          <li>
+            <strong>No <code>subscribe</code>.</strong> Signals give reactivity in Ember. A template
+            that reads a shape renders again after a write, a rollback or a push.
+            <a
+              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0011-change-tracking.md"
+              >ADR 0011</a
+            >
+          </li>
+          <li>
+            <strong>Temporal in Safari</strong> needs <code>temporal-polyfill</code>.
+            <a
+              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0006-temporal-browser-support.md"
+              >ADR 0006</a
+            >
+          </li>
+        </ul>
+        <p>
+          The WarpDrive floor is 5.8.0 (<a
+            href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0004-version-floor.md"
+            >ADR 0004</a
+          >). All decisions are in
+          <a href="https://github.com/joegaudet/millwork/tree/main/docs/adr">docs/adr</a>.
+        </p>
+      </section>
+
+      <section id="validation">
+        <p class="eyebrow">Going further</p>
+        <h2>Validation</h2>
+        <p>
+          No validation runs when a record reads a field. When you want a strict check, for a form
+          or for input from outside, ask for a
+          <a href="https://standardschema.dev/">Standard Schema</a>. It works for a codec and for a
+          shape or value class.
+        </p>
+        <pre><code class="language-ts">import { money, toStandardSchema } from '@millwork-ts/core'
+
+const total = toStandardSchema(money, { wire: 'decimal' })
+total['~standard'].validate({ amount: 'x', currency: 'USD' })
+// { issues: [{ message: '[millwork] money: not a decimal: "x"' }] }
+
+const address = toStandardSchema(Address)
+address['~standard'].validate({ city: 'Toronto' })
+// { issues: [{ message: '[millwork] zip: required', path: ['zip'] }] }</code></pre>
+        <p>
+          The schema reads the raw wire form. A valid input gives the value, or a new standalone
+          shape. A bad input gives issues and sends no <code>onInvalid</code> report.
+        </p>
+      </section>
+
+      <section id="own-codec">
+        <p class="eyebrow">Going further</p>
+        <h2>Write a codec</h2>
+        <p>
+          Use <code>defineCodec</code>. Write <code>parse</code> and <code>format</code>;
+          <code>defineCodec</code> gives <code>hydrate</code> and <code>serialize</code> with the
+          rules: <code>null</code> in gives <code>undefined</code>, a throw in
+          <code>parse</code> gives <code>undefined</code> and a report, and plain objects are
+          frozen.
+        </p>
+        <pre><code class="language-ts">import { defineCodec, registerCodecs } from '@millwork-ts/core'
+
+export interface Temperature {
+  readonly celsius: number
+}
+
+export const temperature = defineCodec&lt;number, Temperature, { unit?: 'c' | 'f' } | undefined&gt;({
+  name: 'temperature',
+  parse(raw, options) {
+    if (!Number.isFinite(raw)) throw new TypeError(`not a number: ${raw}`)
+    return { celsius: options?.unit === 'f' ? ((raw - 32) * 5) / 9 : raw }
+  },
+  format: (value, options) =>
+    options?.unit === 'f' ? (value.celsius * 9) / 5 + 32 : value.celsius,
+  isValue: (input): input is Temperature =>
+    typeof input === 'object' &amp;&amp; input !== null &amp;&amp; 'celsius' in input,
+  equals: (a, b) => Math.abs(a.celsius - b.celsius) &lt; 1e-9,
+})
+
+registerCodecs({ temperature })
+// valueField('outside', 'temperature', { unit: 'f' })</code></pre>
+        <ul>
+          <li>The value must be immutable: a frozen plain object, or an immutable class.</li>
+          <li>The raw value must be JSON. Never put a <code>bigint</code> or a class in it.</li>
+          <li>
+            <code>equals</code> defaults to <code>Object.is</code>. Give one for any object value.
+          </li>
+        </ul>
+      </section>
+
+      <section id="agents">
+        <p class="eyebrow">Going further</p>
+        <h2>For AI agents</h2>
+        <p>
+          <a href="../llms.txt">llms.txt</a> has the rules for AI coding agents that write Millwork
+          code. <a href="../api/llms-full.txt">llms-full.txt</a> adds the full API reference.
+        </p>
+      </section>
+    </main>
+
+    <footer class="container">
+      <small>
+        MIT © Joe Gaudet ·
+        <a href="../">Home</a> · <a href="https://github.com/joegaudet/millwork#readme">README</a> ·
+        <a href="../llms.txt">llms.txt</a> ·
+        <a href="https://github.com/joegaudet/millwork/blob/main/CONTRIBUTING.md">Contributing</a>
+      </small>
+      <p class="family">
+        <small>
+          More open source from <a href="https://joegaudet.com/">Joe Gaudet</a>, on the
+          <a href="https://joegaudet.com/ember-workbench/">Ember Workbench</a>:
+          <a href="https://joegaudet.com/harnessed/">harnessed</a> ·
+          <a href="https://joegaudet.com/real-enums/">real-enums</a> ·
+          <a href="https://joegaudet.com/millwork/" aria-current="page">Millwork</a> ·
+          <a href="https://joegaudet.com/ember-formwright/">Formwright</a> ·
+          <a href="https://joegaudet.com/ember-joinery/">Joinery</a> ·
+          <a href="https://joegaudet.com/switchyard/">switchyard</a>
+        </small>
+      </p>
+    </footer>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+  </body>
+</html>

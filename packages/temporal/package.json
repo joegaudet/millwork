@@ -1,0 +1,59 @@
+{
+  "name": "@millwork-ts/temporal",
+  "version": "0.0.0",
+  "description": "Millwork codecs for the Temporal API: PlainDate, Instant, ZonedDateTime, Duration and more.",
+  "keywords": [
+    "temporal",
+    "dates",
+    "millwork",
+    "codec"
+  ],
+  "license": "MIT",
+  "author": "Joe Gaudet joe@joegaudet.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joegaudet/millwork.git",
+    "directory": "packages/temporal"
+  },
+  "homepage": "https://joegaudet.com/millwork/",
+  "bugs": "https://github.com/joegaudet/millwork/issues",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@millwork-ts/core": "workspace:^",
+    "temporal-polyfill": "^1.0.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@millwork-ts/core": "workspace:^",
+    "temporal-polyfill": "^1.0.9"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "peerDependenciesMeta": {
+    "temporal-polyfill": {
+      "optional": true
+    }
+  }
+}

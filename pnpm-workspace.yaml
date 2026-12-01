@@ -1,0 +1,25 @@
+packages:
+  - 'packages/*'
+  # Standalone example apps; see `overrides` below.
+  - 'examples/*'
+
+allowBuilds:
+  esbuild: true
+
+overrides:
+  '@millwork-ts/core': 'workspace:*'
+  '@millwork-ts/warp-drive': 'workspace:*'
+  '@millwork-ts/temporal': 'workspace:*'
+  '@millwork-ts/luxon': 'workspace:*'
+  '@millwork-ts/date-fns': 'workspace:*'
+  '@millwork-ts/dayjs': 'workspace:*'
+  '@millwork-ts/dinero': 'workspace:*'
+  '@millwork-ts/decimal': 'workspace:*'
+  '@millwork-ts/phone': 'workspace:*'
+  '@millwork-ts/color': 'workspace:*'
+  '@millwork-ts/quantity': 'workspace:*'
+  '@millwork-ts/semver': 'workspace:*'
+  '@millwork-ts/ip': 'workspace:*'
+  '@millwork-ts/rrule': 'workspace:*'
+  '@millwork-ts/cron': 'workspace:*'
+  '@millwork-ts/geo': 'workspace:*'

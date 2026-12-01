@@ -1,0 +1,53 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/core"
+    },
+    {
+      "path": "./packages/warp-drive"
+    },
+    {
+      "path": "./packages/temporal"
+    },
+    {
+      "path": "./packages/luxon"
+    },
+    {
+      "path": "./packages/date-fns"
+    },
+    {
+      "path": "./packages/dayjs"
+    },
+    {
+      "path": "./packages/dinero"
+    },
+    {
+      "path": "./packages/decimal"
+    },
+    {
+      "path": "./packages/phone"
+    },
+    {
+      "path": "./packages/color"
+    },
+    {
+      "path": "./packages/quantity"
+    },
+    {
+      "path": "./packages/semver"
+    },
+    {
+      "path": "./packages/ip"
+    },
+    {
+      "path": "./packages/rrule"
+    },
+    {
+      "path": "./packages/cron"
+    },
+    {
+      "path": "./packages/geo"
+    }
+  ]
+}

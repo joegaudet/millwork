@@ -1,0 +1,103 @@
+{
+  "name": "@millwork-ts/warp-drive",
+  "version": "0.0.0",
+  "description": "Millwork for WarpDrive and ember-data: codecs as Transformations and @attr transforms, shapes and values as nested fields.",
+  "keywords": [
+    "ember-addon",
+    "ember",
+    "ember-data",
+    "warp-drive",
+    "codec",
+    "value-object"
+  ],
+  "license": "MIT",
+  "author": "Joe Gaudet joe@joegaudet.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joegaudet/millwork.git",
+    "directory": "packages/warp-drive"
+  },
+  "homepage": "https://joegaudet.com/millwork/",
+  "bugs": "https://github.com/joegaudet/millwork/issues",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./legacy": {
+      "types": "./dist/legacy.d.ts",
+      "default": "./dist/legacy.js"
+    },
+    "./package.json": "./package.json",
+    "./app/*": "./app/*",
+    "./addon-main.cjs": "./addon-main.cjs"
+  },
+  "files": [
+    "dist",
+    "app",
+    "addon-main.cjs",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@millwork-ts/core": "workspace:^",
+    "@warp-drive/core": "^5.8.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@glimmer/component": "^2.2.1",
+    "@millwork-ts/core": "workspace:^",
+    "@warp-drive/core": "^5.9.1",
+    "@warp-drive/json-api": "^5.9.1",
+    "@warp-drive/legacy": "^5.9.1",
+    "ember-source": "^6.12.1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "ember-addon": {
+    "version": 2,
+    "type": "addon",
+    "main": "addon-main.cjs",
+    "app-js": {
+      "./transforms/bigint.js": "./app/transforms/bigint.js",
+      "./transforms/bitflags.js": "./app/transforms/bitflags.js",
+      "./transforms/boolean-ish.js": "./app/transforms/boolean-ish.js",
+      "./transforms/byte-size.js": "./app/transforms/byte-size.js",
+      "./transforms/bytes.js": "./app/transforms/bytes.js",
+      "./transforms/country.js": "./app/transforms/country.js",
+      "./transforms/currency-code.js": "./app/transforms/currency-code.js",
+      "./transforms/decimal.js": "./app/transforms/decimal.js",
+      "./transforms/email.js": "./app/transforms/email.js",
+      "./transforms/geojson.js": "./app/transforms/geojson.js",
+      "./transforms/i18n-text.js": "./app/transforms/i18n-text.js",
+      "./transforms/language.js": "./app/transforms/language.js",
+      "./transforms/latlng.js": "./app/transforms/latlng.js",
+      "./transforms/locale.js": "./app/transforms/locale.js",
+      "./transforms/mime-type.js": "./app/transforms/mime-type.js",
+      "./transforms/money.js": "./app/transforms/money.js",
+      "./transforms/number-string.js": "./app/transforms/number-string.js",
+      "./transforms/percent.js": "./app/transforms/percent.js",
+      "./transforms/ratio.js": "./app/transforms/ratio.js",
+      "./transforms/snowflake.js": "./app/transforms/snowflake.js",
+      "./transforms/time-zone.js": "./app/transforms/time-zone.js",
+      "./transforms/ulid.js": "./app/transforms/ulid.js",
+      "./transforms/url.js": "./app/transforms/url.js",
+      "./transforms/uuid.js": "./app/transforms/uuid.js"
+    }
+  },
+  "dependencies": {
+    "@embroider/addon-shim": "^1.11.0",
+    "@sindresorhus/is": "^8.1.0"
+  }
+}
