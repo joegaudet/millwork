@@ -1,0 +1,54 @@
+{
+  "name": "@millwork-ts/semver",
+  "version": "0.0.0",
+  "description": "Millwork codecs for semantic versions.",
+  "keywords": [
+    "semver",
+    "millwork",
+    "codec"
+  ],
+  "license": "MIT",
+  "author": "Joe Gaudet joe@joegaudet.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joegaudet/millwork.git",
+    "directory": "packages/semver"
+  },
+  "homepage": "https://joegaudet.com/millwork/",
+  "bugs": "https://github.com/joegaudet/millwork/issues",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@millwork-ts/core": "workspace:^",
+    "semver": "^7.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@millwork-ts/core": "workspace:^",
+    "semver": "^7.8.6",
+    "@types/semver": "^7.8.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

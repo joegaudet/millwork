@@ -1,0 +1,55 @@
+{
+  "name": "@millwork-ts/color",
+  "version": "0.0.0",
+  "description": "Millwork codecs for colors with culori: hex, rgb, hsl and oklch.",
+  "keywords": [
+    "color",
+    "culori",
+    "millwork",
+    "codec"
+  ],
+  "license": "MIT",
+  "author": "Joe Gaudet joe@joegaudet.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joegaudet/millwork.git",
+    "directory": "packages/color"
+  },
+  "homepage": "https://joegaudet.com/millwork/",
+  "bugs": "https://github.com/joegaudet/millwork/issues",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@millwork-ts/core": "workspace:^",
+    "culori": "^4.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@millwork-ts/core": "workspace:^",
+    "culori": "^4.0.2",
+    "@types/culori": "^4.0.1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "name": "@millwork-ts/luxon",
+  "version": "0.0.0",
+  "description": "Millwork codecs for luxon: DateTime, Duration and Interval.",
+  "keywords": [
+    "luxon",
+    "dates",
+    "millwork",
+    "codec"
+  ],
+  "license": "MIT",
+  "author": "Joe Gaudet joe@joegaudet.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joegaudet/millwork.git",
+    "directory": "packages/luxon"
+  },
+  "homepage": "https://joegaudet.com/millwork/",
+  "bugs": "https://github.com/joegaudet/millwork/issues",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@millwork-ts/core": "workspace:^",
+    "luxon": "^3.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@millwork-ts/core": "workspace:^",
+    "luxon": "^3.7.2",
+    "@types/luxon": "^3.7.6"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

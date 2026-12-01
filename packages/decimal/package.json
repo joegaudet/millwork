@@ -1,0 +1,70 @@
+{
+  "name": "@millwork-ts/decimal",
+  "version": "0.0.0",
+  "description": "Millwork codecs for decimal.js, big.js and bignumber.js.",
+  "keywords": [
+    "decimal",
+    "bignumber",
+    "millwork",
+    "codec"
+  ],
+  "license": "MIT",
+  "author": "Joe Gaudet joe@joegaudet.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joegaudet/millwork.git",
+    "directory": "packages/decimal"
+  },
+  "homepage": "https://joegaudet.com/millwork/",
+  "bugs": "https://github.com/joegaudet/millwork/issues",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@millwork-ts/core": "workspace:^",
+    "decimal.js": "^10.0.0",
+    "big.js": ">=6.0.0",
+    "bignumber.js": ">=9.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@millwork-ts/core": "workspace:^",
+    "decimal.js": "^10.6.0",
+    "big.js": "^7.0.1",
+    "@types/big.js": "^7.0.0",
+    "bignumber.js": "^11.1.5"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "peerDependenciesMeta": {
+    "decimal.js": {
+      "optional": true
+    },
+    "big.js": {
+      "optional": true
+    },
+    "bignumber.js": {
+      "optional": true
+    }
+  }
+}
