@@ -104,3 +104,19 @@ test('nullable keeps null as null in both directions', () => {
   expect(maybe.equals(null, null)).toBe(true)
   expect(maybe.equals(null, 1)).toBe(false)
 })
+
+test('parse is the strict, quiet path: it throws on bad input and reports nothing', () => {
+  const report = vi.fn()
+  onInvalid(report)
+  expect(count.parse?.('4')).toBe(4)
+  expect(() => count.parse?.('four')).toThrow(TypeError)
+  expect(() => count.parse?.(null)).toThrow(TypeError)
+  expect(report).not.toHaveBeenCalled()
+})
+
+test('arrayOf and nullable have a strict parse too', () => {
+  expect(arrayOf(count).parse?.(['1', '2'])).toEqual([1, 2])
+  expect(() => arrayOf(count).parse?.(['1', 'x'])).toThrow(TypeError)
+  expect(nullable(count).parse?.(null)).toBeNull()
+  expect(nullable(count).parse?.('5')).toBe(5)
+})

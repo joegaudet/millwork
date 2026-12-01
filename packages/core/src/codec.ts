@@ -15,6 +15,11 @@ export interface Codec<Raw, Value, Options = undefined> {
   serialize(value: Value | null | undefined, options?: Options): Raw | null
   equals(a: Value, b: Value): boolean
   isValue(input: unknown): input is Value
+  /**
+   * The strict, quiet read. It throws on bad input, and on `null` or `undefined`, and sends no
+   * report to `onInvalid`. Composite codecs and validation use it. `defineCodec` always sets it.
+   */
+  parse?(raw: Raw | null | undefined, options?: Options): Value
 }
 
 /** The raw type of a codec. */
@@ -76,14 +81,19 @@ export function defineCodec<Raw, Value, Options = undefined>(
   spec: CodecSpec<Raw, Value, Options>,
 ): Codec<Raw, Value, Options> {
   const equals = spec.equals ?? Object.is
+  const parse = (raw: Raw | null | undefined, options?: Options): Value => {
+    if (is.nullOrUndefined(raw)) throw new TypeError(`[millwork] ${spec.name}: no value`)
+    return deepFreeze(spec.parse(raw, options as Options))
+  }
   return Object.freeze({
     name: spec.name,
     isValue: spec.isValue,
     equals,
+    parse,
     hydrate(raw: Raw | null | undefined, options?: Options): Value | undefined {
       if (is.nullOrUndefined(raw)) return undefined
       try {
-        return deepFreeze(spec.parse(raw, options as Options))
+        return parse(raw, options)
       } catch (error) {
         reportInvalid({ codec: spec.name, raw, error })
         return undefined
@@ -114,6 +124,10 @@ export function arrayOf<Raw, Value, Options>(
         if (is.undefined(item) || is.undefined(other)) return item === other
         return codec.equals(item, other)
       }),
+    parse(raw: Raw[] | null | undefined, options?: Options) {
+      if (!is.array(raw)) throw new TypeError(`[millwork] array:${codec.name}: not an array`)
+      return Object.freeze(raw.map(item => parseWith(codec, item, options)))
+    },
     hydrate(raw: Raw[] | null | undefined, options?: Options) {
       if (is.nullOrUndefined(raw)) return undefined
       if (!is.array(raw)) {
@@ -141,11 +155,39 @@ export function nullable<Raw, Value, Options>(
     isValue: (input: unknown): input is Value | null => is.null(input) || codec.isValue(input),
     equals: (a: Value | null, b: Value | null) =>
       is.null(a) || is.null(b) ? a === b : codec.equals(a, b),
+    parse: (raw: Raw | null | undefined, options?: Options) =>
+      is.null(raw) ? null : parseWith(codec, raw, options),
     hydrate: (raw: Raw | null | undefined, options?: Options) =>
       is.null(raw) ? null : codec.hydrate(raw, options),
     serialize: (value: Value | null | undefined, options?: Options) =>
       codec.serialize(value ?? null, options),
   })
+}
+
+/**
+ * Reads a raw value strictly: it throws on bad input and sends no report. It uses
+ * `codec.parse`, or `hydrate` with reports muted when a codec has no `parse`.
+ */
+export function parseWith<Raw, Value, Options>(
+  codec: Codec<Raw, Value, Options>,
+  raw: Raw | null | undefined,
+  options?: Options,
+): Value {
+  if (codec.parse) return codec.parse(raw, options)
+  let failure: unknown
+  const previous = handler
+  handler = report => {
+    failure ??= report.error
+  }
+  try {
+    const value = codec.hydrate(raw, options)
+    if (is.undefined(value) || !is.undefined(failure)) {
+      throw failure ?? new TypeError(`[millwork] ${codec.name}: no value`)
+    }
+    return value
+  } finally {
+    handler = previous
+  }
 }
 
 // Freezes plain objects and arrays only. Class instances (Temporal, luxon, Money) are
