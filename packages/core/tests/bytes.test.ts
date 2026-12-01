@@ -47,7 +47,9 @@ test('bytes reads 10M chars of valid base64 with no stack overflow', () => {
   const errors: unknown[] = []
   onInvalid(report => errors.push(report.error))
   try {
-    const value = withinCpu(1000, () => bytes.hydrate('A'.repeat(10_000_000)))
+    // A CI runner takes about 1.1 s of CPU to decode 10M chars. The limit catches a return to
+    // the old behaviour (a stack overflow, or a regex that does not run in linear time).
+    const value = withinCpu(5000, () => bytes.hydrate('A'.repeat(10_000_000)))
     expect(errors.map(String)).toEqual([])
     expect(value?.length).toBe(7_500_000)
   } finally {
