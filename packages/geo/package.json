@@ -1,6 +1,6 @@
 {
   "name": "@millwork-ts/geo",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Millwork codecs for WKT and geohash.",
   "keywords": [
     "geo",

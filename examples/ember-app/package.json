@@ -16,8 +16,8 @@
     "test": "ember-tsc --noEmit && vite build --mode development && testem ci --port 0"
   },
   "dependencies": {
-    "@millwork-ts/core": "^0.0.0",
-    "@millwork-ts/warp-drive": "^0.0.0"
+    "@millwork-ts/core": "^1.0.0",
+    "@millwork-ts/warp-drive": "^1.0.0"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
