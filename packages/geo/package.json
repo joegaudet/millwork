@@ -25,6 +25,14 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./wkt": {
+      "types": "./dist/wkt.d.ts",
+      "default": "./dist/wkt.js"
+    },
+    "./geohash": {
+      "types": "./dist/geohash.d.ts",
+      "default": "./dist/geohash.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
