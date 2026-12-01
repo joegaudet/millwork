@@ -6,6 +6,8 @@
 | --------------------- | ------------------------------------------------------------------------------------------------ |
 | `packages/core`       | `@millwork-ts/core`: the codec contract, shapes, values and the codecs that need no peer library |
 | `packages/warp-drive` | `@millwork-ts/warp-drive`: Transformations, `@attr` transforms and nested fields for WarpDrive   |
+| `packages/<library>`  | `@millwork-ts/<library>`: the codecs for one peer library                                        |
+| `docs/site/`          | The website (see "The website")                                                                  |
 | `docs/plan.md`        | The plan and the milestones                                                                      |
 | `docs/adr/`           | Architecture decision records                                                                    |
 
@@ -13,6 +15,64 @@
 
 See [CLAUDE.md](CLAUDE.md), section "The gate". CI runs the same commands on Node 22 and 24, and
 runs the unit tests again with the lowest supported WarpDrive (5.8.0).
+
+## The website
+
+[joegaudet.com/millwork](https://joegaudet.com/millwork/) comes from `docs/site/`. The pages are
+hand-written HTML on Pico.css, with one shared `site.css`. There is no build step.
+
+- `index.html` is the landing page.
+- `guide/index.html` is the guide.
+- `llms.txt` has the rules for AI coding agents.
+
+`.github/workflows/pages.yml` deploys the site on each push to `main` that changes `docs/site/`.
+
+No tool makes the site from the code. So **a PR that changes something that the site shows
+also changes the site**:
+
+- **A package is added, removed or renamed:** change the package grid on the landing page, the
+  tables in the guide, the package list in `llms.txt`, the package table in `README.md`, and
+  the `packages` list in `scripts/api-docs.test.mjs`.
+- **A codec name, a wire form or an option changes:** change its row in the guide tables.
+- **A public API in a snippet changes** (`defineCodec`, `Shape`, `Value`, `field`,
+  `valueField`, `shapeField`, `checkout`, `transformations`, `modelSchema` and others): change
+  each snippet that uses it, on the landing page, in the guide, in `llms.txt` and in the
+  READMEs. Search `docs/site/` for the name.
+- **A public API is added:** add a guide section if it changes how people write code. Add a
+  rule to `llms.txt` if agents must use it in a specific way.
+- **An ADR changes a WarpDrive limit:** change the "Known limits" section of the guide.
+- **The headline or the package list changes:** change the link-preview card too. Edit
+  `docs/social-card.html`, and render `docs/site/social-card.png` again with the command in
+  its header comment. `scripts/api-docs.test.mjs` checks the meta tags and the image size
+  (1200x630).
+
+The colors are the `--millwork` token of the Ember Workbench site: `#4d7c0f` in light mode and
+`#a3e635` in dark mode. `logo.svg` and `favicon.svg` are the Workbench logo.
+
+The **API reference** at `/millwork/api/` is the generated part. TypeDoc makes it from the
+TSDoc of the packages (`pnpm docs:api`, after `pnpm build`) into `docs/api/`.
+`docs/api.css` and `scripts/typedoc-site.mjs` give it the look of the site.
+`scripts/llms-full.mjs` writes `docs/api/llms-full.txt`. Pages deploys the reference from the
+sources of the latest release tag. Before the first tag, it uses the current commit.
+
+Each TypeDoc warning fails `pnpm test`. These are the usual causes:
+
+- An exported declaration has no doc comment.
+- A `{@link}` is broken.
+- An exported signature names a type that the package does not export.
+
+If that type must stay private, add it to `intentionallyNotExported` in the `typedoc.json` of
+the package. A package with more than one entry point lists them in its own `typedoc.json`
+(`warp-drive`, `date-fns`).
+
+To see the site on your computer:
+
+```bash
+python3 -m http.server 8766 --directory docs/site
+# With the API reference, the same as Pages deploys it:
+pnpm build && pnpm docs:api && rm -rf _site && cp -R docs/site _site && cp -R docs/api _site/api
+python3 -m http.server 8766 --directory _site
+```
 
 ## Releases
 

@@ -51,15 +51,20 @@ would import a library that you possibly do not have.
 
 ## Example with WarpDrive
 
-> This example uses the planned API of `@millwork-ts/warp-drive` (plan section 4.3). That
-> package is not complete yet.
+Register the codecs before the store calls `transformations()`, because `transformations()`
+reads the registry when it runs. See the
+[`@millwork-ts/warp-drive` README](https://github.com/joegaudet/millwork/tree/main/packages/warp-drive#the-store).
 
 ```ts
-import { valueField } from '@millwork-ts/warp-drive'
+import Decimal from 'decimal.js'
+import { decimalCodec } from '@millwork-ts/decimal'
+import { registerCodecs, valueField } from '@millwork-ts/warp-drive'
+import { withDefaults } from '@warp-drive/core/reactive'
 
-// Register `decimalCodec(Decimal)` with the name `big-decimal`.
-const InvoiceSchema = {
+registerCodecs({ 'big-decimal': decimalCodec(Decimal) })
+
+export const InvoiceSchema = withDefaults({
   type: 'invoice',
   fields: [valueField('taxRate', 'big-decimal', { scale: 4 })],
-}
+})
 ```

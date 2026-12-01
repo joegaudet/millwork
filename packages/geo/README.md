@@ -1,6 +1,6 @@
 # @millwork-ts/geo
 
-Millwork codecs for WKT with [wkx](https://github.com/cschwarz/wkx) and for geohash with
+Millwork codecs for WKT with [betterknown](https://github.com/placemark/betterknown) and for geohash with
 [ngeohash](https://github.com/sunng87/node-geohash).
 
 ## Install
@@ -8,16 +8,16 @@ Millwork codecs for WKT with [wkx](https://github.com/cschwarz/wkx) and for geoh
 Install the peer of each codec that you use.
 
 ```bash
-pnpm add @millwork-ts/geo @millwork-ts/core wkx ngeohash
+pnpm add @millwork-ts/geo @millwork-ts/core betterknown ngeohash
 ```
 
 ## Entry points
 
-| Entry                      | Codecs                     | Peers             |
-| -------------------------- | -------------------------- | ----------------- |
-| `@millwork-ts/geo`         | `wkt`, `geohash`, `codecs` | `wkx`, `ngeohash` |
-| `@millwork-ts/geo/wkt`     | `wkt`                      | `wkx`             |
-| `@millwork-ts/geo/geohash` | `geohash`                  | `ngeohash`        |
+| Entry                      | Codecs                     | Peers                     |
+| -------------------------- | -------------------------- | ------------------------- |
+| `@millwork-ts/geo`         | `wkt`, `geohash`, `codecs` | `betterknown`, `ngeohash` |
+| `@millwork-ts/geo/wkt`     | `wkt`                      | `betterknown`             |
+| `@millwork-ts/geo/geohash` | `geohash`                  | `ngeohash`                |
 
 The root entry loads both peers. If you use only one codec, import its entry.
 
@@ -30,13 +30,15 @@ The root entry loads both peers. If you use only one codec, import its entry.
 
 ### wkt
 
-- The codec writes WKT in the wkx form, such as `"POINT(1 2)"`.
+- The codec writes WKT in the betterknown form, with a space after the keyword, such as
+  `"POINT (1 2)"`. It reads both `"POINT(1 2)"` and `"POINT (1 2)"`.
 - The codec reads lower-case keywords, such as `"point(1 2)"`, and writes upper case.
 - The codec does not read EWKT, such as `"SRID=4326;POINT(1 2)"`. GeoJSON has no SRID, so a
   write would remove it.
 - There is no WKB codec. PostGIS hex WKB is EWKB with an SRID, so a write would remove the SRID.
-- wkx uses the Node `Buffer` when it loads. In a browser, give `globalThis.Buffer` with a
-  polyfill, such as the `buffer` package.
+- The codec does not read `EMPTY` geometries, such as `"POINT EMPTY"`. They are bad input,
+  because betterknown gives no geometry for them.
+- betterknown needs no `Buffer`, so the entry loads in a browser.
 
 ### geohash
 
@@ -58,14 +60,19 @@ The root entry loads both peers. If you use only one codec, import its entry.
 
 ## Example with WarpDrive
 
-> This example uses the planned API of `@millwork-ts/warp-drive` (plan section 4.3). That
-> package is not complete yet.
+Register the codecs before the store calls `transformations()`, because `transformations()`
+reads the registry when it runs. See the
+[`@millwork-ts/warp-drive` README](https://github.com/joegaudet/millwork/tree/main/packages/warp-drive#the-store).
 
 ```ts
-import { valueField } from '@millwork-ts/warp-drive'
+import { codecs } from '@millwork-ts/geo'
+import { registerCodecs, valueField } from '@millwork-ts/warp-drive'
+import { withDefaults } from '@warp-drive/core/reactive'
 
-const StoreSchema = {
+registerCodecs(codecs)
+
+export const StoreSchema = withDefaults({
   type: 'store',
   fields: [valueField('area', 'wkt'), valueField('cell', 'geohash', { precision: 7 })],
-}
+})
 ```

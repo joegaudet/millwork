@@ -58,20 +58,19 @@ invalid luxon value, makes `serialize` throw a `TypeError`.
 
 ## WarpDrive
 
-> This example uses the planned API of `@millwork-ts/warp-drive` (docs/plan.md, sections 4.3 and
-> 4.4). That package is not released yet, and the names can change.
+Register the codecs before the store calls `transformations()`, because `transformations()`
+reads the registry when it runs. See the
+[`@millwork-ts/warp-drive` README](https://github.com/joegaudet/millwork/tree/main/packages/warp-drive#the-store).
 
 ```ts
 import { codecs } from '@millwork-ts/luxon'
-import { transformations, valueField } from '@millwork-ts/warp-drive'
+import { registerCodecs, valueField } from '@millwork-ts/warp-drive'
+import { withDefaults } from '@warp-drive/core/reactive'
 
-for (const transformation of transformations(codecs)) {
-  store.schema.registerTransformation(transformation)
-}
+registerCodecs(codecs)
 
-store.schema.registerResource({
+export const EventSchema = withDefaults({
   type: 'event',
-  identity: { kind: '@id', name: 'id' },
   fields: [
     valueField('startsOn', 'luxon:date'),
     valueField('startsAt', 'luxon:datetime', { keepOffset: true }),

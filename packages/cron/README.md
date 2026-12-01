@@ -35,14 +35,19 @@ pnpm add @millwork-ts/cron @millwork-ts/core croner
 
 ## Example with WarpDrive
 
-> This example uses the planned API of `@millwork-ts/warp-drive` (plan section 4.3). That
-> package is not complete yet.
+Register the codecs before the store calls `transformations()`, because `transformations()`
+reads the registry when it runs. See the
+[`@millwork-ts/warp-drive` README](https://github.com/joegaudet/millwork/tree/main/packages/warp-drive#the-store).
 
 ```ts
-import { valueField } from '@millwork-ts/warp-drive'
+import { codecs } from '@millwork-ts/cron'
+import { registerCodecs, valueField } from '@millwork-ts/warp-drive'
+import { withDefaults } from '@warp-drive/core/reactive'
 
-const ReportSchema = {
+registerCodecs(codecs)
+
+export const ReportSchema = withDefaults({
   type: 'report',
   fields: [valueField('schedule', 'cron', { dialect: 'seconds' })],
-}
+})
 ```

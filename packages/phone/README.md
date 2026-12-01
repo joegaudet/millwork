@@ -46,14 +46,19 @@ phone.hydrate('+14165551234', { metadata: max })?.getType()
 
 ## Example with WarpDrive
 
-> This example uses the planned API of `@millwork-ts/warp-drive` (plan section 4.3). That
-> package is not complete yet.
+Register the codecs before the store calls `transformations()`, because `transformations()`
+reads the registry when it runs. See the
+[`@millwork-ts/warp-drive` README](https://github.com/joegaudet/millwork/tree/main/packages/warp-drive#the-store).
 
 ```ts
-import { valueField } from '@millwork-ts/warp-drive'
+import { codecs } from '@millwork-ts/phone'
+import { registerCodecs, valueField } from '@millwork-ts/warp-drive'
+import { withDefaults } from '@warp-drive/core/reactive'
 
-const ContactSchema = {
+registerCodecs(codecs)
+
+export const ContactSchema = withDefaults({
   type: 'contact',
   fields: [valueField('mobile', 'phone', { defaultCountry: 'CA' })],
-}
+})
 ```
