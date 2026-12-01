@@ -256,6 +256,18 @@ export interface DateTypes {
   interval: unknown
 }
 
+/** Options of a `zonedDateTime` codec. */
+export interface ZonedOptions {
+  /** The form that `serialize` writes. The default is `'rfc9557'`. Both forms are read. */
+  wire?: 'rfc9557' | 'object'
+}
+
+/** Options of an `interval` codec. */
+export interface IntervalOptions {
+  /** The form that `serialize` writes. The default is `'iso'` (`"a/b"`). Both forms are read. */
+  wire?: 'iso' | 'object'
+}
+
 /**
  * The contract that each date adapter package implements: one codec factory for each wire
  * kind. `date`, `datetime` and `epoch` are required. The other kinds are optional, because
@@ -276,11 +288,19 @@ export interface DateCodecFamily<T extends DateTypes> {
   /** `"2026-12-01T14:30:00"`. */
   localDateTime?(): Codec<string, T['localDateTime']>
   /** RFC 9557 `"...[America/Toronto]"`, or `{ at, zone }`. */
-  zonedDateTime?(): Codec<string | { at: string; zone: string }, T['zonedDateTime']>
+  zonedDateTime?(): Codec<
+    string | { at: string; zone: string },
+    T['zonedDateTime'],
+    ZonedOptions | undefined
+  >
   /** `"2026-12"`. */
   yearMonth?(): Codec<string, T['yearMonth']>
   /** ISO 8601, or a number in the given unit. */
   duration?(): Codec<string | number, T['duration'], { unit?: 'iso' | 's' | 'ms' } | undefined>
   /** `"a/b"`, `"a/PT1H"` or `{ start, end }`. */
-  interval?(): Codec<string | { start: string; end: string }, T['interval']>
+  interval?(): Codec<
+    string | { start: string; end: string },
+    T['interval'],
+    IntervalOptions | undefined
+  >
 }

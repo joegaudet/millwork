@@ -104,7 +104,7 @@ jobs:
             'ipaddr.js': 2.3.0
             'rrule': 2.7.1
             'croner': 10.0.0
-            'wkx': 0.5.0
+            'betterknown': 1.0.5
             'ngeohash': 0.6.0
           YAML
           pnpm install --no-frozen-lockfile

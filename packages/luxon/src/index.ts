@@ -1,5 +1,8 @@
 import {
   defineCodec,
+  formatEpoch,
+  formatOffset,
+  fraction,
   parseEpoch,
   parseIsoDate,
   parseIsoTime,
@@ -7,22 +10,20 @@ import {
   parseRfc3339,
   parseRfc9557,
   parseYearMonth,
-  type Codec,
-  type DateCodecFamily,
-  type EpochUnit,
-} from '@millwork-ts/core'
-import { DateTime, Duration, FixedOffsetZone, Interval } from 'luxon'
-
-import {
-  formatEpoch,
-  formatOffset,
-  fraction,
   readDuration,
   readInterval,
   sameDuration,
   writeDuration,
+  type Codec,
+  type DateCodecFamily,
   type DurationFields,
-} from './wire.js'
+  type EpochUnit,
+  type IntervalOptions,
+  type ZonedOptions,
+} from '@millwork-ts/core'
+import { DateTime, Duration, FixedOffsetZone, Interval } from 'luxon'
+
+export type { ZonedOptions, IntervalOptions } from '@millwork-ts/core'
 
 /** The luxon type of each date kind. */
 export interface LuxonTypes {
@@ -42,20 +43,10 @@ export interface StrictOptions {
   strict?: boolean
 }
 
-/** Options of the `zoned-datetime` codec. */
-export interface ZonedOptions {
-  /** The form that `serialize` writes. The default is `'rfc9557'`. Both forms are read. */
-  wire?: 'rfc9557' | 'object'
-}
-
-/** Options of the `interval` codec. */
-export interface IntervalOptions {
-  /** The form that `serialize` writes. The default is `'iso'` (`"a/b"`). Both forms are read. */
-  wire?: 'iso' | 'object'
-}
-
-type ZonedRaw = string | { at: string; zone: string }
-type IntervalRaw = string | { start: string; end: string }
+/** The raw wire form of a zoned datetime: RFC 9557 text, or `{ at, zone }`. */
+export type ZonedRaw = string | { at: string; zone: string }
+/** The raw wire form of an interval: `start/end` text, or `{ start, end }`. */
+export type IntervalRaw = string | { start: string; end: string }
 
 const UTC = { zone: 'utc' }
 
@@ -241,14 +232,23 @@ function splitNanos<R extends { nanosecond: number }>(record: R) {
 /** The luxon date family. The factories that compare instants take `{ strict: true }`. */
 export const luxonFamily = Object.freeze({
   name: 'luxon',
+  /** Gives the date codec. */
   date: () => date,
+  /** Gives the datetime codec. Pass `{ strict: true }` for the strict codec. */
   datetime: (options?: StrictOptions) => (options?.strict ? makeDatetime(true) : datetime),
+  /** Gives the epoch codec. Pass `{ strict: true }` for the strict codec. */
   epoch: (options?: StrictOptions) => (options?.strict ? makeEpoch(true) : epoch),
+  /** Gives the time codec. */
   time: () => time,
+  /** Gives the local datetime codec. */
   localDateTime: () => localDateTime,
+  /** Gives the zoned datetime codec. Pass `{ strict: true }` for the strict codec. */
   zonedDateTime: (options?: StrictOptions) => (options?.strict ? makeZoned(true) : zonedDateTime),
+  /** Gives the year-month codec. */
   yearMonth: () => yearMonth,
+  /** Gives the duration codec. */
   duration: () => duration,
+  /** Gives the interval codec. Pass `{ strict: true }` for the strict codec. */
   interval: (options?: StrictOptions) => (options?.strict ? makeInterval(true) : interval),
 }) satisfies DateCodecFamily<LuxonTypes>
 

@@ -1,28 +1,27 @@
 import {
   defineCodec,
+  formatOffset,
+  fraction,
   parseRfc3339,
   parseRfc9557,
   type Codec,
   type DateCodecFamily,
+  type ZonedOptions,
 } from '@millwork-ts/core'
 import { TZDate } from '@date-fns/tz'
 import { lightFormat } from 'date-fns'
 
 import { codecs as mainCodecs, dateFnsFamily, type DateFnsTypes } from './index.js'
 import { frozen, isValidDate, lockSetters } from './frozen.js'
-import { formatOffset, fraction } from './wire.js'
+
+export type { ZonedOptions } from '@millwork-ts/core'
 
 /** The `TZDate` that the zoned codec gives. It is frozen, and each setter throws. */
 export class FrozenTZDate extends TZDate {}
 lockSetters(FrozenTZDate.prototype, TZDate.prototype)
 
-/** Options of the `zoned-datetime` codec. */
-export interface ZonedOptions {
-  /** The form that `serialize` writes. The default is `'rfc9557'`. Both forms are read. */
-  wire?: 'rfc9557' | 'object'
-}
-
-type ZonedRaw = string | { at: string; zone: string }
+/** The raw wire form of a zoned datetime: RFC 9557 text, or `{ at, zone }`. */
+export type ZonedRaw = string | { at: string; zone: string }
 
 function zoned(epochMilliseconds: number, zone: string): TZDate {
   return frozen(new FrozenTZDate(epochMilliseconds, zone))
@@ -63,6 +62,7 @@ export const zonedDateTime: Codec<ZonedRaw, TZDate, ZonedOptions | undefined> = 
 /** The date-fns date family with the zoned codec. */
 export const dateFnsTzFamily = Object.freeze({
   ...dateFnsFamily,
+  /** Gives the zoned datetime codec. */
   zonedDateTime: () => zonedDateTime,
 }) satisfies DateCodecFamily<DateFnsTypes>
 

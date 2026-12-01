@@ -41,6 +41,7 @@ export class Decimal {
     return formatDecimalParts(this)
   }
 
+  /** Gives the same text as `toString`. `JSON.stringify` calls it. */
   toJSON(): string {
     return this.toString()
   }

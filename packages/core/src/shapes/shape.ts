@@ -64,7 +64,8 @@ export interface StructuredClass<T extends Structured = Structured> extends Name
   readonly prototype: T
 }
 
-type Structured = Shape | Value
+/** A `Shape` or a `Value` instance. */
+export type Structured = Shape | Value
 type FieldHolder = Record<symbol, unknown>
 
 function isCodec(input: unknown): input is AnyCodec {
@@ -305,7 +306,8 @@ function polyClass(spec: Spec & { kind: 'poly' }, raw: unknown): StructuredClass
 /* Raw helpers: equality, diff, reconcile, restore                                            */
 /* ------------------------------------------------------------------------------------------ */
 
-type RawObject = Record<string, unknown>
+/** The raw wire form of a shape or a value: a plain object with string keys. */
+export type RawObject = Record<string, unknown>
 
 function get(raw: unknown, key: string): unknown {
   return is.plainObject(raw) ? raw[key] : undefined
@@ -911,6 +913,7 @@ function deepFreeze<T>(value: T): T {
  * through the owner and is tracked.
  */
 export class ShapeArray<T> extends Array<T> implements Tracked {
+  /** Makes array methods such as `map` give a plain `Array`, not a `ShapeArray`. */
   static override get [Symbol.species]() {
     return Array
   }

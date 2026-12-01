@@ -55,9 +55,14 @@ export const codecs = Object.freeze({
 
 /** The codec factories in core, keyed by the prefix of the codec names that they make. */
 export const codecFactories = Object.freeze({
+  /** Makes a codec for an array of values. See `arrayOf`. */
   array: arrayOf,
+  /** Makes a codec for a map of values. See `mapOf`. */
   map: mapOf,
+  /** Makes a codec that keeps `null` as `null`. See `nullable`. */
   nullable,
+  /** Makes a codec for a range of values. See `rangeOf`. */
   range: rangeOf,
+  /** Makes a codec for a set of values. See `setOf`. */
   set: setOf,
 })

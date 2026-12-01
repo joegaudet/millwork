@@ -77,6 +77,7 @@ export type CodecTransformFor<Name extends string, C> = CodecTransform<
 /** The transform class of one codec. */
 export interface CodecTransformClass<Name extends string, C> {
   new (): CodecTransformFor<Name, C>
+  /** Makes a transform. ember-data calls it. */
   create(): CodecTransformFor<Name, C>
 }
 
@@ -118,6 +119,7 @@ export type MoneyTransform = InstanceType<Transforms['money']>
 
 /** What `registerTransforms` needs: the app owner (`ApplicationInstance` or `Owner`). */
 export interface TransformOwner {
+  /** Registers a factory under the full name, for example `transform:datetime`. */
   register(fullName: string, factory: unknown): void
 }
 

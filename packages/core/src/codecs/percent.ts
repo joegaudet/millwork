@@ -38,6 +38,7 @@ export class Percent {
     return this.fraction.toNumber()
   }
 
+  /** Returns `true` if both percents have the same fraction. */
   equals(other: Percent): boolean {
     return this.fraction.equals(other.fraction)
   }

@@ -1,23 +1,24 @@
 import {
   defineCodec,
+  formatEpoch,
   parseEpoch,
   parseIsoDate,
   parseRfc3339,
-  type Codec,
-  type DateCodecFamily,
-  type EpochUnit,
-} from '@millwork-ts/core'
-import { lightFormat, type Duration, type Interval } from 'date-fns'
-
-import { FrozenDate, frozen, instantText, isValidDate } from './frozen.js'
-import {
-  formatEpoch,
   readDuration,
   readInterval,
   sameDuration,
   writeDuration,
+  type Codec,
+  type DateCodecFamily,
   type DurationFields,
-} from './wire.js'
+  type EpochUnit,
+  type IntervalOptions,
+} from '@millwork-ts/core'
+import { lightFormat, type Duration, type Interval } from 'date-fns'
+
+import { FrozenDate, frozen, instantText, isValidDate } from './frozen.js'
+
+export type { IntervalOptions } from '@millwork-ts/core'
 
 export { FrozenDate } from './frozen.js'
 
@@ -36,13 +37,8 @@ export interface DateFnsTypes {
   interval: FrozenInterval
 }
 
-/** Options of the `interval` codec. */
-export interface IntervalOptions {
-  /** The form that `serialize` writes. The default is `'iso'` (`"a/b"`). Both forms are read. */
-  wire?: 'iso' | 'object'
-}
-
-type IntervalRaw = string | { start: string; end: string }
+/** The raw wire form of an interval: `start/end` text, or `{ start, end }`. */
+export type IntervalRaw = string | { start: string; end: string }
 
 const DURATION_KEYS = new Set(['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds'])
 
@@ -179,10 +175,15 @@ export const interval: Codec<IntervalRaw, FrozenInterval, IntervalOptions | unde
  */
 export const dateFnsFamily = Object.freeze({
   name: 'date-fns',
+  /** Gives the date codec. */
   date: () => date,
+  /** Gives the datetime codec. */
   datetime: () => datetime,
+  /** Gives the epoch codec. */
   epoch: () => epoch,
+  /** Gives the duration codec. */
   duration: () => duration,
+  /** Gives the interval codec. */
   interval: () => interval,
 }) satisfies DateCodecFamily<DateFnsTypes>
 

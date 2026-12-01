@@ -17,8 +17,12 @@ pnpm typecheck
 pnpm test
 ```
 
-Adapter packages import the **built** output of `@millwork-ts/core`. Run `pnpm build` after a
-change to core, before you test an adapter.
+Adapter packages import the **built** output of `@millwork-ts/core` for `tsc` and for the
+example app. Run `pnpm build` after a change to core, before you type-check them.
+
+In vitest, each package except core aliases `@millwork-ts/core` to core's source with the
+shared `coreSourceAlias` (`packages/core/tests/vitest-alias.ts`). The conformance helper imports
+core's source, and one module copy keeps `onInvalid` the same for the helper and the codecs.
 
 ## Rules
 

@@ -1,12 +1,7 @@
-import {
-  parseIsoDuration,
-  splitIsoInterval,
-  type DurationRecord,
-  type EpochUnit,
-} from '@millwork-ts/core'
+import { parseIsoDuration, splitIsoInterval, type DurationRecord, type EpochUnit } from './dates.js'
 
-// Wire writers that core does not have yet. This is a copy of `packages/luxon/src/wire.ts`. Keep
-// the copies the same, so that the four families write the same wire forms.
+// The wire writers of the date adapter packages. Each family uses them, so the four families
+// write the same wire forms.
 
 /** The duration units that a wire duration can hold. Absent units are zero. */
 export type DurationFields = Partial<Omit<DurationRecord, 'sign'>>

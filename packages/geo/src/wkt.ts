@@ -1,15 +1,18 @@
 import { defineCodec, geojson, type Geometry } from '@millwork-ts/core'
-import { Geometry as WkxGeometry } from 'wkx'
+import { geoJSONToWkt, wktToGeoJSON } from 'betterknown'
 
 const isGeometry = (input: unknown): input is Geometry =>
   geojson.isValue(input) && input.type !== 'Feature' && input.type !== 'FeatureCollection'
 
-const toWkt = (value: Geometry) => WkxGeometry.parseGeoJSON(value).toWkt()
+// betterknown takes the mutable `@types/geojson` type. It only reads the value.
+const toWkt = (value: Geometry) => geoJSONToWkt(value as Parameters<typeof geoJSONToWkt>[0])
 
 /**
  * The `wkt` codec: a WKT string (`"POINT(-79.38 43.65)"`) to a frozen GeoJSON geometry, with
- * wkx. Serialize writes WKT in the wkx form. `equals` compares the WKT form. The codec does
- * not read EWKT (`SRID=4326;…`), because GeoJSON has no SRID and a write would drop it.
+ * betterknown. It needs no `Buffer`, so it loads in a browser. Serialize writes WKT in the
+ * betterknown form (`"POINT (-79.38 43.65)"`). `equals` compares the WKT form. The codec does
+ * not read EWKT (`SRID=4326;…`), because GeoJSON has no SRID and a write would drop it. It
+ * does not read `EMPTY`, because betterknown gives no geometry for it.
  */
 export const wkt = defineCodec<string, Geometry>({
   name: 'wkt',
@@ -18,8 +21,9 @@ export const wkt = defineCodec<string, Geometry>({
   parse(raw) {
     if (String(raw) !== raw) throw new TypeError('wkt: not a string')
     if (/^\s*SRID=/i.test(raw)) throw new TypeError('wkt: EWKT is not supported')
-    // WKT keywords are not case-sensitive, but wkx reads only upper case.
-    return WkxGeometry.parse(raw.toUpperCase()).toGeoJSON() as Geometry
+    const geometry = wktToGeoJSON(raw)
+    if (!geometry) throw new TypeError('wkt: EMPTY is not supported')
+    return geometry
   },
   format: toWkt,
 })

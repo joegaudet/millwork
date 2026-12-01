@@ -14,7 +14,10 @@ export interface FamilyTraits {
   precision: 'ms' | 'ns'
   /** `true` when `datetime` with `keepOffset` writes the offset back. Temporal `Instant` cannot. */
   keepsOffset: boolean
-  /** `true` when the values are frozen objects. Class instances of luxon, dayjs and Temporal are not. */
+  /**
+   * `true` when the values are immutable: an assignment throws or changes nothing. luxon and
+   * dayjs instances have writable fields (`ts`, `$d`) that change the value, so they are not.
+   */
   frozen: boolean
 }
 

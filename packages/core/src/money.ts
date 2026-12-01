@@ -96,6 +96,7 @@ export class Money {
     )
   }
 
+  /** Writes the amount and the currency, for example `12.50 USD`. */
   toString(): string {
     return `${this.toDecimalString()} ${this.currency}`
   }

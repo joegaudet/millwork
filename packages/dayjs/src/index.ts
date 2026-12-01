@@ -1,5 +1,8 @@
 import {
   defineCodec,
+  formatEpoch,
+  formatOffset,
+  fraction,
   parseEpoch,
   parseIsoDate,
   parseIsoTime,
@@ -7,24 +10,21 @@ import {
   parseRfc3339,
   parseRfc9557,
   parseYearMonth,
+  readDuration,
+  sameDuration,
+  writeDuration,
   type Codec,
   type DateCodecFamily,
+  type DurationFields,
   type EpochUnit,
+  type ZonedOptions,
 } from '@millwork-ts/core'
 import dayjs, { type Dayjs } from 'dayjs'
 import durationPlugin, { type Duration } from 'dayjs/plugin/duration.js'
 import timezone from 'dayjs/plugin/timezone.js'
 import utc from 'dayjs/plugin/utc.js'
 
-import {
-  formatEpoch,
-  formatOffset,
-  fraction,
-  readDuration,
-  sameDuration,
-  writeDuration,
-  type DurationFields,
-} from './wire.js'
+export type { ZonedOptions } from '@millwork-ts/core'
 
 // The codecs need these plugins. `extend` is safe to call more than one time.
 dayjs.extend(utc)
@@ -49,13 +49,8 @@ export interface StrictOptions {
   strict?: boolean
 }
 
-/** Options of the `zoned-datetime` codec. */
-export interface ZonedOptions {
-  /** The form that `serialize` writes. The default is `'rfc9557'`. Both forms are read. */
-  wire?: 'rfc9557' | 'object'
-}
-
-type ZonedRaw = string | { at: string; zone: string }
+/** The raw wire form of a zoned datetime: RFC 9557 text, or `{ at, zone }`. */
+export type ZonedRaw = string | { at: string; zone: string }
 
 // The timezone plugin keeps the zone name here. It has no public getter.
 const zoneOf = (value: Dayjs) => (value as unknown as { $x?: { $timezone?: string } }).$x?.$timezone
@@ -246,13 +241,21 @@ export const duration: Codec<string | number, Duration, { unit?: 'iso' | 's' | '
 /** The dayjs date family. The factories that compare instants take `{ strict: true }`. */
 export const dayjsFamily = Object.freeze({
   name: 'dayjs',
+  /** Gives the date codec. */
   date: () => date,
+  /** Gives the datetime codec. Pass `{ strict: true }` for the strict codec. */
   datetime: (options?: StrictOptions) => (options?.strict ? makeDatetime(true) : datetime),
+  /** Gives the epoch codec. Pass `{ strict: true }` for the strict codec. */
   epoch: (options?: StrictOptions) => (options?.strict ? makeEpoch(true) : epoch),
+  /** Gives the time codec. */
   time: () => time,
+  /** Gives the local datetime codec. */
   localDateTime: () => localDateTime,
+  /** Gives the zoned datetime codec. Pass `{ strict: true }` for the strict codec. */
   zonedDateTime: (options?: StrictOptions) => (options?.strict ? makeZoned(true) : zonedDateTime),
+  /** Gives the year-month codec. */
   yearMonth: () => yearMonth,
+  /** Gives the duration codec. */
   duration: () => duration,
 }) satisfies DateCodecFamily<DayjsTypes>
 

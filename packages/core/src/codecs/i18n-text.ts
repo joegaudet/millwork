@@ -43,6 +43,7 @@ export class I18nText {
     return Object.fromEntries(this.#texts)
   }
 
+  /** Returns `true` if both have the same texts for the same locales. */
   equals(other: I18nText): boolean {
     return (
       this.#texts.size === other.#texts.size &&

@@ -1,6 +1,7 @@
 /// <reference lib="esnext.temporal" preserve="true" />
 import {
   defineCodec,
+  formatEpoch,
   parseEpoch,
   parseIsoDate,
   parseIsoTime,
@@ -8,20 +9,20 @@ import {
   parseRfc3339,
   parseRfc9557,
   parseYearMonth,
-  type Codec,
-  type DateCodecFamily,
-  type EpochUnit,
-  type OffsetDateTimeRecord,
-} from '@millwork-ts/core'
-
-import {
-  formatEpoch,
   readDuration,
   readInterval,
   sameDuration,
   writeDuration,
+  type Codec,
+  type DateCodecFamily,
   type DurationFields,
-} from './wire.js'
+  type EpochUnit,
+  type IntervalOptions,
+  type OffsetDateTimeRecord,
+  type ZonedOptions,
+} from '@millwork-ts/core'
+
+export type { ZonedOptions, IntervalOptions } from '@millwork-ts/core'
 
 // The codecs read `globalThis.Temporal` at each call, not at import. So the import stays
 // sync, and an app can load `temporal-polyfill/global` before or after this module.
@@ -79,20 +80,10 @@ export interface StrictOptions {
   strict?: boolean
 }
 
-/** Options of the `zoned-datetime` codec. */
-export interface ZonedOptions {
-  /** The form that `serialize` writes. The default is `'rfc9557'`. Both forms are read. */
-  wire?: 'rfc9557' | 'object'
-}
-
-/** Options of the `interval` codec. */
-export interface IntervalOptions {
-  /** The form that `serialize` writes. The default is `'iso'` (`"a/b"`). Both forms are read. */
-  wire?: 'iso' | 'object'
-}
-
-type ZonedRaw = string | { at: string; zone: string }
-type IntervalRaw = string | { start: string; end: string }
+/** The raw wire form of a zoned datetime: RFC 9557 text, or `{ at, zone }`. */
+export type ZonedRaw = string | { at: string; zone: string }
+/** The raw wire form of an interval: `start/end` text, or `{ start, end }`. */
+export type IntervalRaw = string | { start: string; end: string }
 
 const splitNanos = <R extends { nanosecond: number }>({ nanosecond, ...rest }: R) => ({
   ...rest,
@@ -272,14 +263,23 @@ export const interval: Codec<IntervalRaw, TemporalInterval, IntervalOptions | un
 /** The Temporal date family. `zonedDateTime({ strict: true })` also compares the calendar. */
 export const temporalFamily = Object.freeze({
   name: 'temporal',
+  /** Gives the date codec. */
   date: () => date,
+  /** Gives the datetime codec. */
   datetime: () => datetime,
+  /** Gives the epoch codec. */
   epoch: () => epoch,
+  /** Gives the time codec. */
   time: () => time,
+  /** Gives the local datetime codec. */
   localDateTime: () => localDateTime,
+  /** Gives the zoned datetime codec. Pass `{ strict: true }` for the strict codec. */
   zonedDateTime: (options?: StrictOptions) => (options?.strict ? makeZoned(true) : zonedDateTime),
+  /** Gives the year-month codec. */
   yearMonth: () => yearMonth,
+  /** Gives the duration codec. */
   duration: () => duration,
+  /** Gives the interval codec. */
   interval: () => interval,
 }) satisfies DateCodecFamily<TemporalTypes>
 

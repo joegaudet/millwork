@@ -1,3 +1,5 @@
+import is from '@sindresorhus/is'
+
 import type { Codec } from '../codec.js'
 import { codecs } from '../registry.js'
 
@@ -35,11 +37,32 @@ export function registeredCodecs(): Readonly<Record<string, AnyCodec>> {
   })
 }
 
-/** Adds shape and value classes to the name registry, by their static `type`. */
-export function registerShapes(...classes: NamedClass[]): void {
+/** Options of `registerShapes`. */
+export interface RegisterShapesOptions {
+  /** Replace a different class that has the same `type`, such as after a hot reload. */
+  replace?: boolean
+}
+
+/**
+ * Adds shape and value classes to the name registry, by their static `type`. A class can
+ * register again. A different class with a `type` that is already there throws a `TypeError`,
+ * unless the last argument is `{ replace: true }`.
+ */
+export function registerShapes(
+  ...args: NamedClass[] | [...NamedClass[], RegisterShapesOptions]
+): void {
+  const list: Array<NamedClass | RegisterShapesOptions> = args
+  const replace = list.some(arg => 'replace' in arg && arg.replace === true)
+  const classes = list.filter((arg): arg is NamedClass => is.function(arg))
   for (const cls of classes) {
     if (!cls.type) {
       throw new TypeError('[millwork] a shape or value class needs a static `type` name')
+    }
+    const current = types.get(cls.type)
+    if (current && current !== cls && !replace) {
+      throw new TypeError(
+        `[millwork] a different class already has the type "${cls.type}": give each class its own type, or pass { replace: true }`,
+      )
     }
     types.set(cls.type, cls)
   }

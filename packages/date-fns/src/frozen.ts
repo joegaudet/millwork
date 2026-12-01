@@ -32,6 +32,7 @@ export function lockSetters(prototype: object, base: object): void {
  * (`addDays`, `startOfMonth` and others) give a plain, mutable `Date` back.
  */
 export class FrozenDate extends Date {
+  /** Lets date-fns make a new plain `Date` from a value, a number or a string. */
   [constructFromSymbol](value: Date | number | string): Date {
     return new Date(value instanceof Date ? value.getTime() : value)
   }

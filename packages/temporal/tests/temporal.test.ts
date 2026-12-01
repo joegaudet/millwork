@@ -5,7 +5,7 @@ import { onInvalid } from '@millwork-ts/core'
 import { familyConformance } from '../../luxon/tests/family-conformance.js'
 import * as temporal from '../src/index.js'
 
-familyConformance(temporal.temporalFamily, { precision: 'ns', keepsOffset: false, frozen: false })
+familyConformance(temporal.temporalFamily, { precision: 'ns', keepsOffset: false, frozen: true })
 
 describe('temporal codecs', () => {
   test('each codec is a named export and in `codecs`, with a plain and a prefixed key', () => {

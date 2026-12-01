@@ -2,7 +2,9 @@ import { defineCodec, type Codec } from '@millwork-ts/core'
 
 /** The methods that the codec uses. `decimal.js`, `big.js` and `bignumber.js` all have them. */
 export interface DecimalLike {
+  /** Writes the number with `scale` digits after the point. */
   toFixed(scale?: number): string
+  /** Returns `true` if the other number is equal. */
   eq(other: never): boolean
 }
 

@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url'
 import { transform } from 'esbuild'
 import { defineConfig } from 'vitest/config'
 
+import { coreSourceAlias } from '../core/tests/vitest-alias.js'
+
 // ember-source ships `ember`, `@ember/*` and `@glimmer/tracking` as plain ES modules, but only
 // an Ember app's build maps the bare names to them. Map them here, so the legacy `Model` and the
 // model-fragments extensions load in vitest. ember-source stays on 6.x: `@warp-drive/legacy`
@@ -51,6 +53,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
+      ...coreSourceAlias,
       '@embroider/macros': fileURLToPath(new URL('tests/embroider-macros.ts', import.meta.url)),
     },
   },

@@ -3,7 +3,9 @@ import { expect, test, vi } from 'vitest'
 
 import {
   Money,
+  Value,
   arrayOf,
+  field,
   money,
   onInvalid,
   reportInvalid,
@@ -65,3 +67,15 @@ function handWritten(): Codec<string, number> {
     serialize: value => (value === null || value === undefined ? null : String(value)),
   }
 }
+
+test('toStandardSchema takes a shape or value class, the same as shapeSchema', async () => {
+  class Tag extends Value {
+    static override type = 'standard-schema-tag'
+    @field accessor label!: string
+  }
+  const schema: StandardSchemaV1<unknown, Tag> = toStandardSchema(Tag)
+  const ok = await schema['~standard'].validate({ label: 'a' })
+  expect('value' in ok && ok.value instanceof Tag).toBe(true)
+  const bad = await schema['~standard'].validate({})
+  expect(bad.issues?.[0]?.path).toEqual(['label'])
+})

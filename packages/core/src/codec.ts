@@ -11,9 +11,13 @@ import is from '@sindresorhus/is'
  */
 export interface Codec<Raw, Value, Options = undefined> {
   readonly name: string
+  /** Turns a raw wire value into a value. It returns `undefined` for `null`, `undefined` or bad input. */
   hydrate(raw: Raw | null | undefined, options?: Options): Value | undefined
+  /** Turns a value into a raw wire value. It returns `null` for `null` or `undefined`. */
   serialize(value: Value | null | undefined, options?: Options): Raw | null
+  /** Returns `true` if the two values are equal. */
   equals(a: Value, b: Value): boolean
+  /** Returns `true` if the input is a value of this codec. */
   isValue(input: unknown): input is Value
   /**
    * The strict, quiet read. It throws on bad input, and on `null` or `undefined`, and sends no
@@ -32,8 +36,11 @@ export type OptionsOf<C> = C extends Codec<unknown, unknown, infer Options> ? Op
 /** What `defineCodec` needs. `parse` may throw on bad input; the codec catches it. */
 export interface CodecSpec<Raw, Value, Options> {
   name: string
+  /** Turns a raw value into a value. It can throw on bad input. */
   parse(raw: Raw, options: Options): Value
+  /** Turns a value into a raw value. */
   format(value: Value, options: Options): Raw
+  /** Returns `true` if the input is a value of this codec. */
   isValue(input: unknown): input is Value
   /** Defaults to `Object.is`. */
   equals?(a: Value, b: Value): boolean
@@ -46,6 +53,7 @@ export interface InvalidReport {
   error: unknown
 }
 
+/** A function that gets the report for a raw value that a codec could not hydrate. */
 export type InvalidHandler = (report: InvalidReport) => void
 
 const warned = new Set<string>()

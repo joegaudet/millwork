@@ -66,13 +66,28 @@ export {
   type DurationRecord,
   type EpochRecord,
   type EpochUnit,
+  type IntervalOptions,
   type IntervalParts,
   type LocalDateTimeRecord,
   type OffsetDateTimeRecord,
   type TimeRecord,
   type YearMonthRecord,
   type ZonedDateTimeRecord,
+  type ZonedOptions,
 } from './dates.js'
+export {
+  durationMilliseconds,
+  formatDuration,
+  formatEpoch,
+  formatOffset,
+  fraction,
+  readDuration,
+  readInterval,
+  sameDuration,
+  writeDuration,
+  type DurationFields,
+  type IntervalWire,
+} from './date-writers.js'
 export { toStandardSchema } from './standard-schema.js'
 export { codecFactories, codecs } from './registry.js'
 export * from './shapes/index.js'

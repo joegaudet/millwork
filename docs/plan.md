@@ -97,7 +97,7 @@ shapes and values.
 | `@millwork-ts/ip`         | IP and CIDR                                                                                                     | `ipaddr.js`                    |
 | `@millwork-ts/rrule`      | recurrence rules                                                                                                | `rrule`                        |
 | `@millwork-ts/cron`       | cron expressions                                                                                                | `croner`                       |
-| `@millwork-ts/geo`        | WKT, geohash. H3 in its own package later, because it is WASM.                                                  | `wkx`, `ngeohash`              |
+| `@millwork-ts/geo`        | WKT, geohash. H3 in its own package later, because it is WASM.                                                  | `betterknown`, `ngeohash`      |
 
 Rules:
 

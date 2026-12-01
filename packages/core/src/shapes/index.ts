@@ -19,8 +19,10 @@ export {
   type FieldRef,
   type Issue,
   type PolymorphicMap,
+  type RawObject,
   type ShapeDefinition,
   type ShapeRef,
+  type Structured,
   type StructureInput,
   type StructuredClass,
   type Tracked,
@@ -34,4 +36,5 @@ export {
   shapeNamed,
   type AnyCodec,
   type NamedClass,
+  type RegisterShapesOptions,
 } from './registry.js'

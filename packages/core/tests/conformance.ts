@@ -15,7 +15,10 @@ export interface ConformanceCases<Raw, Options> {
   bad: unknown[]
   /** Options for the bad cases. */
   badOptions?: Options
-  /** Set to `false` when the value cannot be frozen (a typed array). */
+  /**
+   * Set to `false` when the value is mutable (a typed array, or a class instance with writable
+   * fields). The check then does not run.
+   */
   frozen?: boolean
 }
 
@@ -72,10 +75,28 @@ export function conformance<Raw, Value, Options>(
   })
 
   if (cases.frozen !== false) {
-    test(`${codec.name}: object values are frozen`, () => {
+    test(`${codec.name}: values are immutable`, () => {
       for (const sample of cases.samples) {
         const value = codec.hydrate(sample.raw, sample.options)
-        if (value !== null && typeof value === 'object') expect(Object.isFrozen(value)).toBe(true)
+        if (value === null || typeof value !== 'object') continue
+        if (Array.isArray(value) || isPlain(value)) {
+          expect(Object.isFrozen(value)).toBe(true)
+          continue
+        }
+        // A class instance is immutable by its own contract: an assignment to a field or a
+        // getter throws (strict mode), or does not change the serialized raw.
+        const before = codec.serialize(value as Value, sample.options)
+        for (const key of probeKeys(value)) {
+          const fresh = codec.hydrate(sample.raw, sample.options) as Record<string, unknown>
+          try {
+            fresh[key] = 7
+          } catch {
+            continue
+          }
+          expect(codec.serialize(fresh as Value, sample.options), `after .${key} = 7`).toEqual(
+            before,
+          )
+        }
       }
     })
   }
@@ -94,4 +115,23 @@ export function conformance<Raw, Value, Options>(
 
 function bigintSafe(_key: string, value: unknown): unknown {
   return typeof value === 'bigint' ? `${value}n` : value
+}
+
+function isPlain(value: object): boolean {
+  const proto: unknown = Object.getPrototypeOf(value)
+  return proto === Object.prototype || proto === null
+}
+
+// The own enumerable keys, and each getter of the prototype chain.
+function probeKeys(value: object): string[] {
+  const keys = new Set(Object.keys(value))
+  for (
+    let proto: unknown = Object.getPrototypeOf(value);
+    proto !== null && proto !== Object.prototype;
+    proto = Object.getPrototypeOf(proto)
+  ) {
+    const descriptors = Object.getOwnPropertyDescriptors(proto)
+    for (const [key, descriptor] of Object.entries(descriptors)) if (descriptor.get) keys.add(key)
+  }
+  return [...keys]
 }
