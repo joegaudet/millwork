@@ -55,10 +55,12 @@
     "access": "public"
   },
   "devDependencies": {
+    "@glimmer/component": "^2.2.1",
     "@millwork-ts/core": "workspace:^",
     "@warp-drive/core": "^5.9.1",
     "@warp-drive/json-api": "^5.9.1",
-    "@warp-drive/legacy": "^5.9.1"
+    "@warp-drive/legacy": "^5.9.1",
+    "ember-source": "^6.12.1"
   },
   "engines": {
     "node": ">=22.12.0"

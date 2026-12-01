@@ -320,6 +320,27 @@ Each spike starts with a failing test (TDD rule). The result goes in an ADR in t
 | S5  | Temporal in Safari                                                                                      | Safari stable support is unconfirmed.                                                                             | Document `temporal-polyfill` as an optional peer.                                                   |
 | S6  | `structuredClone` of the raw cache                                                                      | Raw values must be JSON-safe. A `bigint` raw breaks JSON.                                                         | Keep every raw as a JSON primitive or object.                                                       |
 
+### 6.1 Spike results (M0, 2026-12-01)
+
+The tests are in `packages/warp-drive/tests/spikes/`. They use a real store. The results are
+the same on 5.8.0 and 5.9.1.
+
+- S1: all the field kinds work on 5.8.0. The floor stays at 5.8 ([ADR 0004](adr/0004-version-floor.md)).
+- S2: both suspected bugs are real. A whole-object write to a polymorphic `schema-object` also
+  throws. Shapes write the whole top-level value through their own setter
+  ([ADR 0005](adr/0005-nested-write-strategy.md)). The draft upstream issue is
+  [upstream-nested-setattr.md](adr/upstream-nested-setattr.md). It is not filed.
+- S3: there is no memo. A memo keyed by record and field gives identity
+  ([ADR 0002](adr/0002-memo-cache.md)). A key for primitive array elements is open for M2.
+- S4: the legacy door uses `withDefaults` and plain `schema-object`, not model-fragments
+  ([ADR 0003](adr/0003-legacy-door-base.md)).
+- S5: `temporal-polyfill` is an optional peer ([ADR 0006](adr/0006-temporal-browser-support.md)).
+  There is no test.
+- S6: `kind: 'object'` removes the prototype, and a `bigint` raw value breaks JSON
+  ([ADR 0001](adr/0001-codec-field-kind.md)).
+- `valueField` puts the field name in `options.field`, because `hydrate` does not get it.
+- Not tested yet: reactivity (the signal hooks are no-ops in the tests) and dev-mode asserts.
+
 ---
 
 ## 7. Milestones
