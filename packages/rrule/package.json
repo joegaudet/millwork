@@ -1,6 +1,6 @@
 {
   "name": "@millwork-ts/rrule",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Millwork codecs for RFC 5545 recurrence rules with rrule.",
   "keywords": [
     "rrule",
