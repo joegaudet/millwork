@@ -24,6 +24,9 @@ hand-written HTML on Pico.css, with one shared `site.css`. There is no build ste
 - `index.html` is the landing page.
 - `guide/index.html` is the guide.
 - `llms.txt` has the rules for AI coding agents.
+- The footer of each page is the Ember Workbench footer. Do not edit it by hand. Change
+  `workbench-footer.json`, then run `node scripts/workbench-footer/footer.mjs`. `pnpm test` fails
+  when a footer is not current.
 
 `.github/workflows/pages.yml` deploys the site on each push to `main` that changes `docs/site/`.
 

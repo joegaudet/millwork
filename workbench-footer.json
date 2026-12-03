@@ -1,0 +1,18 @@
+{
+  "slug": "millwork",
+  "links": [
+    ["Guide", "guide/"],
+    ["API", "api/"],
+    ["Codegen", "codegen/"],
+    ["GitHub", "https://github.com/joegaudet/millwork"],
+    ["llms.txt", "llms.txt"],
+    ["Contributing", "https://github.com/joegaudet/millwork/blob/main/CONTRIBUTING.md"]
+  ],
+  "targets": [
+    {
+      "type": "html",
+      "root": "docs/site",
+      "pages": ["index.html", "guide/index.html", "codegen/index.html"]
+    }
+  ]
+}
