@@ -1,0 +1,77 @@
+# @millwork-ts/codegen
+
+Generate the typed parts of the Ember Workbench from one API contract.
+
+One OpenAPI 3.0 or 3.1, JSON:API or GraphQL contract gives:
+
+- **WarpDrive** resource schemas and record types (SchemaRecord, or legacy mode).
+- **Millwork** shape and value classes, with the contract rules.
+- **[real-enums](https://joegaudet.com/real-enums/)** classes.
+- **[Formwright](https://joegaudet.com/ember-formwright/)** validators (Standard Schema).
+- **[harnessed](https://joegaudet.com/harnessed/)** factories, mock state and API harnesses.
+- Request builders, and for REST and GraphQL a handler that turns each response into JSON:API.
+
+**Guide:** [joegaudet.com/millwork/codegen](https://joegaudet.com/millwork/codegen/)
+
+## Install
+
+```bash
+pnpm add -D @millwork-ts/codegen
+pnpm add @millwork-ts/core @millwork-ts/warp-drive @millwork-ts/contract @real-enums/core
+pnpm add -D @harnessed-ts/mock   # the mocks
+pnpm add -D graphql              # GraphQL contracts only
+```
+
+The output goes through Prettier when the app has it (an optional peer).
+
+## Use
+
+```ts
+// millwork.config.ts
+import { defineConfig } from '@millwork-ts/codegen'
+
+export default defineConfig({
+  source: { path: 'api/openapi.yaml' },
+  out: 'app/generated',
+  dates: '@millwork-ts/temporal',
+})
+```
+
+```bash
+npx millwork-codegen            # write the files
+npx millwork-codegen --check    # fail when a file differs from the contract
+npx millwork-codegen --watch    # write again when the contract changes
+npx millwork-codegen explain    # show how each type was classified, and why
+```
+
+A TypeScript config needs Node 22.18 or later. On an older Node, use `millwork.config.mjs` or
+`millwork.config.json`.
+
+## Config
+
+| Key             | Use                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| `source`        | `{ path, kind? }`. The kind comes from the file when you do not give it.                     |
+| `out`           | The output directory. The default is `app/generated`.                                        |
+| `targets`       | The emitters: `warp-drive`, `millwork`, `real-enums`, `formwright`, `harnessed`.             |
+| `door`          | `'schema-record'` (the default) or `'legacy'`.                                               |
+| `dates`         | The Millwork date package, such as `@millwork-ts/temporal`. There is no default.             |
+| `scalars`       | GraphQL custom scalars to codecs: `{ DateTime: 'datetime' }`.                                |
+| `codecs`        | Replace the codec of one field: `{ 'Order.total': { name: 'money', options: {...} } }`       |
+| `classify`      | Replace the classifier: `{ Address: 'value' }`.                                              |
+| `extend`        | Use your own class for a type: `{ Address: '../models/address.js' }`.                        |
+| `baseUrl`       | The API base URL for the requests and the mocks.                                             |
+| `decorators`    | `'standard'` (the default), or `'legacy'` for Ember apps: `declare` fields and `http` mocks. |
+| `enumAccessors` | `false` removes the `@is()` accessors from the enum classes.                                 |
+
+## Classification
+
+An object becomes an entity, a shape or a value, in this order:
+
+1. A mark: `x-millwork: entity | shape | value`, `@millwork(kind: ...)` in GraphQL, or `classify`.
+2. Entity: a JSON:API resource, a GraphQL type with `id: ID!`, or an object with `id` that a
+   response gives at the top level.
+3. Value: each property is `readOnly`.
+4. Shape: every other object.
+
+See [ADR 0015](https://github.com/joegaudet/millwork/blob/main/docs/adr/0015-codegen-classification.md).

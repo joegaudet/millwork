@@ -51,6 +51,8 @@ export default tseslint.config(
       'packages/*/tests/**/*.ts',
       'packages/*/tests/**/*.tsx',
       'scripts/*.mjs',
+      // A command stub outside dist.
+      'packages/*/bin/*.js',
       // The Ember addon's entry points: plain JS that Ember's build loads.
       'packages/*/addon-main.cjs',
       'packages/*/app/**/*.js',

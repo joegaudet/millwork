@@ -52,6 +52,7 @@
         </ul>
         <ul>
           <li><a href="./" aria-current="page">Guide</a></li>
+          <li><a href="../codegen/">Codegen</a></li>
           <li><a href="../api/">API</a></li>
           <li class="wide-only"><a href="../#packages">Packages</a></li>
           <li><a href="https://github.com/joegaudet/millwork">GitHub</a></li>
@@ -92,6 +93,7 @@
             <li><a href="#validation">Validation</a></li>
             <li><a href="#own-codec">Write a codec</a></li>
             <li><a href="#agents">For AI agents</a></li>
+            <li><a href="../codegen/">Generate from a contract</a></li>
           </ul>
           <p class="eyebrow">Reference</p>
           <ul>
@@ -679,6 +681,10 @@ registerCodecs({ 'big-decimal': decimalCodec(Decimal) })</code></pre>
           <code>type</code> is its name in schemas, because minifiers rename classes. Each
           <code>type</code> must be unique: a second class with the same <code>type</code> throws.
         </p>
+        <p>
+          You can also generate the shape and value classes from an OpenAPI, JSON:API or GraphQL
+          contract. See <a href="../codegen/">Codegen</a>.
+        </p>
         <pre><code class="language-ts">import { Shape, field, type LatLng, type Money, type ShapeArray } from '@millwork-ts/core'
 
 export class Address extends Shape {
@@ -929,6 +935,10 @@ draft.billTo.isDirty // true</code></pre>
           A record from a <code>withDefaults</code> schema on a legacy-mode store is editable with
           no <code>checkout</code>.
         </p>
+        <p>
+          Codegen writes these schemas, the record types and a request handler for REST and GraphQL
+          responses from your API contract. See <a href="../codegen/#warp-drive">Codegen</a>.
+        </p>
       </section>
 
       <section id="legacy">
@@ -1093,18 +1103,39 @@ export const OrderSchema = withDefaults(modelSchema('order', OrderFields))</code
           <a href="https://standardschema.dev/">Standard Schema</a>. It works for a codec and for a
           shape or value class.
         </p>
-        <pre><code class="language-ts">import { money, toStandardSchema } from '@millwork-ts/core'
+        <pre><code class="language-ts">import { money, shapeSchema, toStandardSchema } from '@millwork-ts/core'
 
 const total = toStandardSchema(money, { wire: 'decimal' })
 total['~standard'].validate({ amount: 'x', currency: 'USD' })
 // { issues: [{ message: '[millwork] money: not a decimal: "x"' }] }
 
-const address = toStandardSchema(Address)
+const address = shapeSchema(Address)
 address['~standard'].validate({ city: 'Toronto' })
 // { issues: [{ message: '[millwork] zip: required', path: ['zip'] }] }</code></pre>
         <p>
           The schema reads the raw wire form. A valid input gives the value, or a new standalone
           shape. A bad input gives issues and sends no <code>onInvalid</code> report.
+        </p>
+        <h3>Field rules</h3>
+        <p>
+          A field can have <code>rules</code>, with the names and the meaning of the JSON Schema
+          keywords: <code>minLength</code>, <code>maxLength</code>, <code>pattern</code>,
+          <code>minimum</code>, <code>maximum</code>, <code>exclusiveMinimum</code>,
+          <code>exclusiveMaximum</code>, <code>multipleOf</code>, <code>minItems</code> and
+          <code>maxItems</code>. Only <code>shapeSchema</code> reads them.
+        </p>
+        <pre><code class="language-ts">class Address extends Shape {
+  static override type = 'address'
+  @field(undefined, { rules: { pattern: '^[0-9]{5}$' } }) accessor zip!: string
+  @field(LineItem, { array: true, rules: { minItems: 1 } }) accessor items!: ShapeArray&lt;LineItem&gt;
+}
+
+shapeSchema(Address)['~standard'].validate({ zip: '123', items: [] })
+// issues: '[millwork] zip: pattern ^[0-9]{5}$', '[millwork] items: minItems 1'</code></pre>
+        <p>
+          A rule skips a raw value of another JSON type. A missing optional field skips all its
+          rules. The JSON form takes the same <code>rules</code>:
+          <code>{ name: 'zip', rules: { pattern: '^[0-9]{5}$' } }</code>.
         </p>
       </section>
 
@@ -1153,7 +1184,8 @@ registerCodecs({ temperature })
         <h2>For AI agents</h2>
         <p>
           <a href="../llms.txt">llms.txt</a> has the rules for AI coding agents that write Millwork
-          code. <a href="../api/llms-full.txt">llms-full.txt</a> adds the full API reference.
+          code, and for <a href="../codegen/">codegen</a>.
+          <a href="../api/llms-full.txt">llms-full.txt</a> adds the full API reference.
         </p>
       </section>
     </main>

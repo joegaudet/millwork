@@ -44,6 +44,27 @@ export interface FieldInput {
   readonly key?: string
   /** A field that can be missing. The default is `false`. */
   readonly optional?: boolean
+  /** Checks on the raw value, for validation only. See `FieldRules`. */
+  readonly rules?: FieldRules
+}
+
+/**
+ * Checks on the raw value of a field. They have the meaning of the JSON Schema keywords with
+ * the same names. Only `shapeSchema` reads them: hydrate does not. The values are JSON, so a
+ * schema from a server can give them.
+ */
+export interface FieldRules {
+  readonly minLength?: number
+  readonly maxLength?: number
+  /** A regular expression source, as in JSON Schema. */
+  readonly pattern?: string
+  readonly minimum?: number
+  readonly maximum?: number
+  readonly exclusiveMinimum?: number
+  readonly exclusiveMaximum?: number
+  readonly multipleOf?: number
+  readonly minItems?: number
+  readonly maxItems?: number
 }
 
 /** One field, as the definition keeps it. */
@@ -75,6 +96,7 @@ function isCodec(input: unknown): input is AnyCodec {
 function normalize(input: FieldInput): FieldDefinition {
   const out: Record<string, unknown> = { name: input.name }
   if (!is.undefined(input.codec)) out['codec'] = input.codec
+  if (!is.undefined(input.rules)) out['rules'] = Object.freeze({ ...input.rules })
   if (!is.undefined(input.options)) out['options'] = input.options
   if (!is.undefined(input.shape)) {
     out['shape'] = input.shape
@@ -137,6 +159,8 @@ export interface FieldOptions {
   array?: boolean
   key?: string
   discriminator?: string
+  /** Checks on the raw value, for validation only. See `FieldRules`. */
+  rules?: FieldRules
   [option: string]: unknown
 }
 
@@ -155,8 +179,10 @@ function spec(
   ref: FieldRef | undefined,
   options: FieldOptions | undefined,
 ): Omit<FieldInput, 'name'> {
-  if (is.undefined(ref)) return { optional: options?.optional }
-  const { optional, array, key, discriminator, ...rest } = options ?? {}
+  const rules = options?.rules
+  const withRules = is.undefined(rules) ? {} : { rules }
+  if (is.undefined(ref)) return { optional: options?.optional, ...withRules }
+  const { optional, array, key, discriminator, rules: _rules, ...rest } = options ?? {}
   if (is.string(ref) || isCodec(ref)) {
     const codecOptions = { array, key, discriminator, ...rest }
     for (const name of Object.keys(codecOptions)) {
@@ -168,9 +194,17 @@ function spec(
       codec: ref as string | AnyCodec,
       options: Object.keys(codecOptions).length > 0 ? codecOptions : undefined,
       optional,
+      ...withRules,
     }
   }
-  return { shape: ref as ShapeRef | PolymorphicMap, array, key, discriminator, optional }
+  return {
+    shape: ref as ShapeRef | PolymorphicMap,
+    array,
+    key,
+    discriminator,
+    optional,
+    ...withRules,
+  }
 }
 
 function accessors(name: string) {
@@ -1168,10 +1202,36 @@ function check(spec: Spec, raw: unknown, path: Array<string | number>): Issue[] 
             ? []
             : [{ message: `[millwork] ${at.join('.')}: required`, path: at }]
         }
-        return check(specOf(definition), item, at)
+        const broken = definition.rules ? checkRules(definition.rules, item, at) : []
+        return [...broken, ...check(specOf(definition), item, at)]
       })
     }
   }
+}
+
+type RuleName = keyof FieldRules
+
+const RULES: ReadonlyArray<[RuleName, (raw: unknown, limit: number & string) => boolean]> = [
+  ['minLength', (raw, n) => !is.string(raw) || [...raw].length >= n],
+  ['maxLength', (raw, n) => !is.string(raw) || [...raw].length <= n],
+  ['pattern', (raw, source) => !is.string(raw) || new RegExp(source, 'u').test(raw)],
+  ['minimum', (raw, n) => !is.number(raw) || raw >= n],
+  ['maximum', (raw, n) => !is.number(raw) || raw <= n],
+  ['exclusiveMinimum', (raw, n) => !is.number(raw) || raw > n],
+  ['exclusiveMaximum', (raw, n) => !is.number(raw) || raw < n],
+  ['multipleOf', (raw, n) => !is.number(raw) || Number.isInteger(raw / n)],
+  ['minItems', (raw, n) => !is.array(raw) || raw.length >= n],
+  ['maxItems', (raw, n) => !is.array(raw) || raw.length <= n],
+]
+
+/** Checks the rules of one field. A rule skips a raw value of another JSON type. */
+function checkRules(rules: FieldRules, raw: unknown, path: Array<string | number>): Issue[] {
+  const where = path.join('.')
+  return RULES.flatMap(([name, test]) => {
+    const limit = rules[name]
+    if (is.undefined(limit) || test(raw, limit as number & string)) return []
+    return [{ message: `[millwork] ${where}: ${name} ${limit}`, path }]
+  })
 }
 
 /** Checks raw JSON against a shape or value class. A schema caller gets a new instance. */

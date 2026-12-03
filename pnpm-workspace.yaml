@@ -9,6 +9,8 @@ allowBuilds:
 overrides:
   '@millwork-ts/core': 'workspace:*'
   '@millwork-ts/warp-drive': 'workspace:*'
+  '@millwork-ts/contract': 'workspace:*'
+  '@millwork-ts/codegen': 'workspace:*'
   '@millwork-ts/temporal': 'workspace:*'
   '@millwork-ts/luxon': 'workspace:*'
   '@millwork-ts/date-fns': 'workspace:*'

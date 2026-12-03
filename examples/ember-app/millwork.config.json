@@ -1,0 +1,6 @@
+{
+  "source": { "path": "api/shop.openapi.yaml" },
+  "out": "app/generated",
+  "decorators": "legacy",
+  "targets": ["millwork", "real-enums", "formwright"]
+}

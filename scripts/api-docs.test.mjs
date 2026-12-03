@@ -29,6 +29,8 @@ const packages = [
   'rrule',
   'cron',
   'geo',
+  'codegen',
+  'contract',
 ]
 
 describe('the website', () => {
@@ -56,9 +58,24 @@ describe('the website', () => {
     for (const name of packages) assert.match(page, new RegExp(`@millwork-ts/${name}\\b`))
   })
 
+  test('the codegen page has its own canonical URL, and the landing page and guide link to it', () => {
+    const page = read('docs/site/codegen/index.html')
+    assert.match(page, new RegExp(`<link rel="canonical" href="${site}codegen/"`))
+    for (const id of ['openapi', 'jsonapi', 'graphql', 'classify', 'harnessed', 'formwright'])
+      assert.match(page, new RegExp(`<section id="${id}">`))
+    assert.match(read('docs/site/index.html'), /href="codegen\/"/)
+    assert.match(read('docs/site/guide/index.html'), /href="\.\.\/codegen\/"/)
+  })
+
   test('llms.txt gives the rules that agents follow', () => {
     const llms = read('docs/site/llms.txt')
-    for (const rule of ['defineCodec', "kind: 'field'", 'checkout', '@millwork-ts/warp-drive'])
+    for (const rule of [
+      'defineCodec',
+      "kind: 'field'",
+      'checkout',
+      '@millwork-ts/warp-drive',
+      'millwork-codegen',
+    ])
       assert.ok(llms.includes(rule), `llms.txt names ${rule}`)
   })
 })

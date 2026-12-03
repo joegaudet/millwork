@@ -11,7 +11,11 @@ library: `@millwork-ts/temporal`, `@millwork-ts/luxon`, `@millwork-ts/date-fns`,
 `@millwork-ts/color`, `@millwork-ts/quantity`, `@millwork-ts/semver`, `@millwork-ts/ip`,
 `@millwork-ts/rrule`, `@millwork-ts/cron` and `@millwork-ts/geo`.
 
+To generate the code from an API contract (OpenAPI, JSON:API or GraphQL), use
+`@millwork-ts/codegen` (the `millwork-codegen` CLI) and `@millwork-ts/contract`.
+
 Guide: https://joegaudet.com/millwork/guide/
+Codegen guide: https://joegaudet.com/millwork/codegen/
 API reference: https://joegaudet.com/millwork/api/
 Full API as text: https://joegaudet.com/millwork/api/llms-full.txt
 
@@ -54,11 +58,20 @@ Full API as text: https://joegaudet.com/millwork/api/llms-full.txt
     `@warp-drive/legacy/model/migration-support`.
 12. Ember compiles legacy decorators: write `@field declare city: string`. With standard
     decorators, write `@field accessor city!: string`.
-13. To validate input, use `toStandardSchema(codec, options)` or `toStandardSchema(Address)`.
-    No validation runs when a record reads a field.
+13. To validate input, use `toStandardSchema(codec, options)` for a codec and
+    `shapeSchema(Address)` for a shape or value class. No validation runs when a record reads
+    a field. Put JSON Schema rules on a field with `rules`:
+    `@field(undefined, { rules: { minLength: 1, pattern: '^[0-9]{5}$' } })`.
 14. Never read a date-only string with `new Date('2026-12-01')`. Use a date codec.
 15. For a closed list of strings, such as an order status, use real-enums
     (https://joegaudet.com/real-enums/), not a Millwork codec.
+16. When the app has an API contract, generate the code with `millwork-codegen` and a
+    `millwork.config.ts` (`defineConfig` from `@millwork-ts/codegen`). Never edit the files in
+    the output directory: change the contract, the config (`classify`, `codecs`, `scalars`,
+    `extend`) or an `x-millwork` mark, then run the CLI again. Run `millwork-codegen --check`
+    in CI. Call `registerContract()` once, and spread it into the store config. For REST and
+    GraphQL, add the generated `contractRequests` to the store `handlers`, and use the
+    generated `requests` with `store.request`.
 
 ## Example
 

@@ -1,0 +1,33 @@
+openapi: 3.1.0
+info:
+  title: Shop
+  version: 1.0.0
+paths:
+  /orders:
+    post:
+      operationId: createOrder
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewOrder' }
+      responses:
+        '201': { description: Created. }
+components:
+  schemas:
+    Priority:
+      type: string
+      enum: [normal, rush]
+    ShipTo:
+      type: object
+      required: [city, zip]
+      properties:
+        city: { type: string, minLength: 2 }
+        zip: { type: string, pattern: '^[0-9]{5}$' }
+    NewOrder:
+      type: object
+      required: [email, priority, shipTo]
+      properties:
+        email: { type: string, format: email }
+        priority: { $ref: '#/components/schemas/Priority' }
+        note: { type: string, maxLength: 20 }
+        shipTo: { $ref: '#/components/schemas/ShipTo' }

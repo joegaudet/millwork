@@ -1,0 +1,78 @@
+{
+  "name": "@millwork-ts/codegen",
+  "version": "1.0.0",
+  "description": "Generate WarpDrive schemas, Millwork shapes and values, Real Enums, Formwright validators and Harnessed mocks from one OpenAPI, JSON:API or GraphQL contract.",
+  "keywords": [
+    "codegen",
+    "openapi",
+    "graphql",
+    "json-api",
+    "warp-drive",
+    "millwork"
+  ],
+  "license": "MIT",
+  "author": "Joe Gaudet joe@joegaudet.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joegaudet/millwork.git",
+    "directory": "packages/codegen"
+  },
+  "homepage": "https://joegaudet.com/millwork/codegen/",
+  "bugs": "https://github.com/joegaudet/millwork/issues",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "millwork-codegen": "./bin/millwork-codegen.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@sindresorhus/is": "^8.1.0",
+    "graphql": "^17.1.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@harnessed-ts/mock": "^0.10.0",
+    "@millwork-ts/contract": "workspace:^",
+    "@millwork-ts/core": "workspace:^",
+    "@millwork-ts/temporal": "workspace:^",
+    "@millwork-ts/warp-drive": "workspace:^",
+    "@mswjs/interceptors": "^0.45.14",
+    "@real-enums/core": "^2.3.0",
+    "@warp-drive/core": "^5.9.1",
+    "@warp-drive/json-api": "^5.9.1",
+    "@warp-drive/legacy": "^5.9.1",
+    "temporal-polyfill": "^1.0.9"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "peerDependencies": {
+    "prettier": ">=3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "prettier": {
+      "optional": true
+    }
+  }
+}

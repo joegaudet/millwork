@@ -59,6 +59,7 @@
         <ul>
           <li class="wide-only"><a href="#why">Why</a></li>
           <li><a href="guide/">Guide</a></li>
+          <li><a href="codegen/">Codegen</a></li>
           <li><a href="api/">API</a></li>
           <li class="wide-only"><a href="#packages">Packages</a></li>
           <li><a href="https://github.com/joegaudet/millwork">GitHub</a></li>
@@ -413,6 +414,22 @@ export const OrderSchema = withDefaults(modelSchema('order', OrderFields))
         </p>
       </section>
 
+      <section id="contract">
+        <p class="eyebrow">One contract</p>
+        <h2>One contract, every layer</h2>
+        <p>
+          Point <code>millwork-codegen</code> at an OpenAPI, JSON:API or GraphQL contract. It writes
+          the WarpDrive schemas, the Millwork shapes and values, the
+          <a href="https://joegaudet.com/real-enums/">real-enums</a> classes, the
+          <a href="https://joegaudet.com/ember-formwright/">Formwright</a> validators and the
+          <a href="https://joegaudet.com/harnessed/">harnessed</a> mocks. When the contract changes,
+          run it again. In CI, <code>--check</code> finds files that differ from the contract.
+        </p>
+        <pre><code class="language-bash">npx millwork-codegen
+# millwork-codegen: wrote 11 files to app/generated</code></pre>
+        <p><a href="codegen/">Read the codegen guide</a>.</p>
+      </section>
+
       <section id="packages">
         <p class="eyebrow">Packages</p>
         <h2>One package for each peer library</h2>
@@ -446,6 +463,28 @@ export const OrderSchema = withDefaults(modelSchema('order', OrderFields))
               <code>shapeArrayField</code> <code>checkout</code>, and <code>/legacy</code>:
               <code>@attr</code> transforms, <code>@shape</code>, <code>@value</code>,
               <code>modelSchema</code>
+            </p>
+          </article>
+          <article>
+            <h3>
+              <a href="https://www.npmjs.com/package/@millwork-ts/codegen">@millwork-ts/codegen</a>
+            </h3>
+            <p class="peer">A dev tool. No run-time peer.</p>
+            <p class="codecs">
+              The <code>millwork-codegen</code> CLI: OpenAPI, JSON:API and GraphQL to WarpDrive,
+              Millwork, real-enums, Formwright and harnessed code
+            </p>
+          </article>
+          <article>
+            <h3>
+              <a href="https://www.npmjs.com/package/@millwork-ts/contract"
+                >@millwork-ts/contract</a
+              >
+            </h3>
+            <p class="peer">Peer: <code>@millwork-ts/core</code>. For generated code.</p>
+            <p class="codecs">
+              <code>enumCodec</code> <code>modelSchema</code> <code>toJsonApi</code>
+              <code>contractHandler</code>
             </p>
           </article>
           <article>
@@ -606,6 +645,7 @@ export default useLegacyStore({
         </p>
         <ul>
           <li><a href="guide/">Guide</a>: codecs, shapes, both WarpDrive doors, validation.</li>
+          <li><a href="codegen/">Codegen</a>: every layer from one API contract.</li>
           <li><a href="api/">API reference</a>, generated from the code.</li>
           <li><a href="https://github.com/joegaudet/millwork">Source on GitHub</a>.</li>
           <li>

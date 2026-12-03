@@ -1,0 +1,71 @@
+scalar DateTime
+scalar Money
+
+enum OrderState {
+  PENDING
+  SHIPPED
+  CANCELLED
+}
+
+type Address {
+  line1: String!
+  city: String!
+  zip: String!
+}
+
+type Card {
+  last4: String!
+}
+
+type Bank {
+  iban: String!
+}
+
+union Payment = Card | Bank
+
+type Customer {
+  id: ID!
+  name: String!
+  email: String!
+  orders: [Order!]!
+}
+
+type LineItem {
+  sku: String!
+  qty: Int!
+  price: Money!
+}
+
+type Order {
+  id: ID!
+  number: String!
+  state: OrderState!
+  total: Money!
+  placedAt: DateTime!
+  note: String
+  shipTo: Address!
+  items: [LineItem!]!
+  payment: Payment
+  customer: Customer!
+}
+
+input AddressInput {
+  line1: String!
+  city: String!
+  zip: String!
+}
+
+input NewOrderInput {
+  customerId: ID!
+  shipTo: AddressInput!
+}
+
+type Query {
+  orders: [Order!]!
+  order(id: ID!): Order
+  customer(id: ID!): Customer
+}
+
+type Mutation {
+  createOrder(input: NewOrderInput!): Order!
+}

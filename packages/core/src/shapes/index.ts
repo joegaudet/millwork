@@ -15,6 +15,7 @@ export {
   type FieldDecorator,
   type FieldDefinition,
   type FieldInput,
+  type FieldRules,
   type FieldOptions,
   type FieldRef,
   type Issue,
