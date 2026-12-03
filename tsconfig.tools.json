@@ -16,6 +16,7 @@
     "packages/*/tests/**/*.tsx",
     "scripts/*.mjs",
     "packages/*/addon-main.cjs",
+    "packages/*/bin/*.js",
     "packages/*/app/**/*.js"
   ]
 }

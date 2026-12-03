@@ -1,0 +1,158 @@
+openapi: 3.1.0
+info:
+  title: Orders
+  version: 1.0.0
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      responses:
+        '200':
+          description: All orders.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Order' }
+    post:
+      operationId: createOrder
+      tags: [orders]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewOrder' }
+      responses:
+        '201':
+          description: The new order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+  /orders/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getOrder
+      tags: [orders]
+      responses:
+        '200':
+          description: One order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+    delete:
+      operationId: deleteOrder
+      tags: [orders]
+      responses:
+        '204': { description: Deleted. }
+  /customers/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getCustomer
+      tags: [customers]
+      responses:
+        '200':
+          description: One customer.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Customer' }
+components:
+  schemas:
+    OrderState:
+      type: string
+      enum: [pending, shipped, cancelled]
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: string, example: '19.99' }
+        currency: { type: string, example: USD }
+    Price:
+      type: object
+      required: [amount, label]
+      properties:
+        amount:
+          {
+            type: object,
+            readOnly: true,
+            required: [amount, currency],
+            properties: { amount: { type: string }, currency: { type: string } },
+          }
+        label: { type: string, readOnly: true }
+    Address:
+      type: object
+      required: [line1, city, zip]
+      properties:
+        line1: { type: string, minLength: 1, maxLength: 80 }
+        city: { type: string, minLength: 1 }
+        zip: { type: string, pattern: '^[0-9]{5}$', example: '90210' }
+    LineItem:
+      type: object
+      required: [sku, qty, price]
+      properties:
+        sku: { type: string }
+        qty: { type: integer, minimum: 1 }
+        price: { $ref: '#/components/schemas/Money' }
+    Card:
+      type: object
+      required: [$type, last4]
+      properties:
+        $type: { type: string, const: card }
+        last4: { type: string, pattern: '^[0-9]{4}$', example: '4242' }
+    Bank:
+      type: object
+      required: [$type, iban]
+      properties:
+        $type: { type: string, const: bank }
+        iban: { type: string }
+    Customer:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        email: { type: string, format: email }
+    Order:
+      type: object
+      required: [id, number, state, total, placedAt, shipTo, items, customer]
+      properties:
+        id: { type: string }
+        number: { type: string }
+        state: { $ref: '#/components/schemas/OrderState' }
+        total: { $ref: '#/components/schemas/Money' }
+        placedAt: { type: string, format: date-time }
+        note: { type: [string, 'null'] }
+        shipTo: { $ref: '#/components/schemas/Address' }
+        items:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/LineItem' }
+        payment:
+          oneOf:
+            - { $ref: '#/components/schemas/Card' }
+            - { $ref: '#/components/schemas/Bank' }
+          discriminator:
+            propertyName: $type
+            mapping:
+              card: '#/components/schemas/Card'
+              bank: '#/components/schemas/Bank'
+        customer: { $ref: '#/components/schemas/Customer' }
+        tags:
+          type: array
+          items: { type: string }
+        gift:
+          type: object
+          properties:
+            message: { type: string, maxLength: 200 }
+    NewOrder:
+      type: object
+      required: [customerId, shipTo, items]
+      properties:
+        customerId: { type: string, format: uuid }
+        shipTo: { $ref: '#/components/schemas/Address' }
+        items:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/LineItem' }

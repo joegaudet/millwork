@@ -1,0 +1,186 @@
+// The contract IR: one data model that each reader writes and each emitter reads (ADR 0014).
+
+/** Where a node comes from: a file and a JSON pointer, or a GraphQL type path. */
+export interface Source {
+  readonly file: string
+  readonly pointer: string
+}
+
+/** The kind of a contract source. */
+export type SourceKind = 'openapi' | 'jsonapi' | 'graphql'
+
+/** What an object becomes (ADR 0015). */
+export type ObjectKind = 'entity' | 'shape' | 'value'
+
+/** The Millwork codec of a leaf: its registered name and its options. */
+export interface CodecRef {
+  readonly name: string
+  readonly options?: Readonly<Record<string, unknown>>
+}
+
+/** A JSON leaf. `codec` is set when a Millwork codec reads it. */
+export interface ScalarType {
+  readonly kind: 'scalar'
+  readonly json: 'string' | 'number' | 'integer' | 'boolean' | 'unknown'
+  readonly codec?: CodecRef
+}
+
+/** A reference to a named object, enum or union. */
+export interface RefType {
+  readonly kind: 'ref'
+  readonly name: string
+}
+
+/** A list. */
+export interface ArrayType {
+  readonly kind: 'array'
+  readonly of: TypeRef
+}
+
+/** The type of a field: a leaf, a named type or a list. */
+export type TypeRef = ScalarType | RefType | ArrayType
+
+/** The JSON Schema rules of a field. The same names as Millwork `FieldRules`. */
+export interface Rules {
+  minLength?: number
+  maxLength?: number
+  pattern?: string
+  minimum?: number
+  maximum?: number
+  exclusiveMinimum?: number
+  exclusiveMaximum?: number
+  multipleOf?: number
+  minItems?: number
+  maxItems?: number
+}
+
+/** A link from an entity to an entity. */
+export interface Relation {
+  readonly kind: 'belongsTo' | 'hasMany'
+  /** The target object name. */
+  readonly target: string
+  /** The field on the target that links back, or `null`. */
+  inverse: string | null
+}
+
+/** One field of an object. */
+export interface Field {
+  readonly name: string
+  readonly type: TypeRef
+  readonly optional: boolean
+  readonly nullable: boolean
+  readonly readOnly: boolean
+  readonly rules?: Rules
+  readonly description?: string
+  readonly example?: unknown
+  readonly default?: unknown
+  /** Set on entity fields that link to an entity. */
+  relation?: Relation
+  /** A constant value (a discriminator member, for example). */
+  readonly constant?: string
+}
+
+/** What the reader knows before classification. */
+export interface ObjectHints {
+  /** An explicit mark: `x-millwork`, a GraphQL directive or the config. */
+  mark?: ObjectKind
+  /** A JSON:API resource object, a GraphQL type with `id: ID!`, or an id that a response returns. */
+  entity?: 'jsonapi' | 'graphql' | 'response'
+  /** The JSON:API resource type (`orders`). */
+  resourceType?: string
+  /** A GraphQL `input` type. */
+  input?: boolean
+}
+
+/** An object: an entity, a shape or a value after classification. */
+export interface ObjectType {
+  readonly kind: 'object'
+  readonly name: string
+  readonly fields: Field[]
+  readonly source: Source
+  readonly description?: string
+  readonly hints: ObjectHints
+  /** Set by the classifier. */
+  classified?: ObjectKind
+  /** The classifier rule that decided `classified`. */
+  rule?: string
+}
+
+/** One member of an enum. */
+export interface EnumMember {
+  /** The member name in PascalCase (`Pending`). */
+  readonly name: string
+  /** The wire value (`pending`). */
+  readonly value: string
+}
+
+/** A closed set of string values. It becomes a Real Enums class. */
+export interface EnumType {
+  readonly kind: 'enum'
+  readonly name: string
+  readonly members: readonly EnumMember[]
+  readonly source: Source
+  readonly description?: string
+}
+
+/** A polymorphic type: each discriminator value names an object. */
+export interface UnionType {
+  readonly kind: 'union'
+  readonly name: string
+  readonly discriminator: string
+  readonly members: Readonly<Record<string, string>>
+  readonly source: Source
+}
+
+/** A named type of the contract. */
+export type NamedType = ObjectType | EnumType | UnionType
+
+/** A request and its main response. Mocks and normalizers use it. */
+export interface Operation {
+  readonly id: string
+  readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  /** The path with `:param` segments (`/orders/:id`). GraphQL: the endpoint. */
+  readonly path: string
+  readonly group: string
+  readonly params: readonly string[]
+  readonly requestBody?: TypeRef
+  readonly status: number
+  readonly response?: TypeRef
+  /** A GraphQL root field. */
+  readonly graphql?: { readonly root: 'Query' | 'Mutation'; readonly field: string }
+  readonly source: Source
+}
+
+/** One contract, as each reader writes it and each emitter reads it. */
+export interface Contract {
+  readonly kind: SourceKind
+  readonly title: string
+  readonly types: Map<string, NamedType>
+  readonly operations: Operation[]
+  /** The source text, for mock validation (`openapi` document or GraphQL SDL). */
+  readonly document: unknown
+  readonly file: string
+}
+
+/** A problem in the contract. The CLI prints each one with its source. */
+export class ContractError extends Error {
+  constructor(
+    message: string,
+    readonly source?: Source,
+  ) {
+    super(source ? `${message} (${source.file}#${source.pointer})` : message)
+    this.name = 'ContractError'
+  }
+}
+
+export function objectsOf(contract: Contract): ObjectType[] {
+  return [...contract.types.values()].filter((t): t is ObjectType => t.kind === 'object')
+}
+
+export function enumsOf(contract: Contract): EnumType[] {
+  return [...contract.types.values()].filter((t): t is EnumType => t.kind === 'enum')
+}
+
+export function unionsOf(contract: Contract): UnionType[] {
+  return [...contract.types.values()].filter((t): t is UnionType => t.kind === 'union')
+}

@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Codegen · Millwork</title>
+    <meta
+      name="description"
+      content="Millwork codegen: one OpenAPI, JSON:API or GraphQL contract gives the WarpDrive schemas, Millwork shapes and values, Real Enums, Formwright validators and Harnessed mocks."
+    />
+    <link rel="canonical" href="https://joegaudet.com/millwork/codegen/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Millwork" />
+    <meta property="og:title" content="Millwork codegen" />
+    <meta
+      property="og:description"
+      content="One contract gives every layer: WarpDrive, Millwork, Real Enums, Formwright and Harnessed."
+    />
+    <meta property="og:url" content="https://joegaudet.com/millwork/codegen/" />
+    <meta property="og:image" content="https://joegaudet.com/millwork/social-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.0.6/css/pico.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap"
+    />
+    <link rel="stylesheet" href="../site.css" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="text/plain" href="../llms.txt" title="llms.txt" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+  </head>
+  <body>
+    <nav class="site-nav">
+      <div class="container">
+        <ul>
+          <li class="brand">
+            <a href="../" class="brand-link"
+              ><img src="../logo.svg" alt="" width="28" height="28" /><strong>Millwork</strong></a
+            >
+          </li>
+        </ul>
+        <ul>
+          <li><a href="../guide/">Guide</a></li>
+          <li><a href="./" aria-current="page">Codegen</a></li>
+          <li><a href="../api/">API</a></li>
+          <li class="wide-only"><a href="../#packages">Packages</a></li>
+          <li><a href="https://github.com/joegaudet/millwork">GitHub</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="container guide">
+      <aside class="guide-toc" aria-label="Codegen contents">
+        <nav>
+          <p class="eyebrow">Getting started</p>
+          <ul>
+            <li><a href="#start">Generate from a contract</a></li>
+            <li><a href="#output">What it writes</a></li>
+          </ul>
+          <p class="eyebrow">Contracts</p>
+          <ul>
+            <li><a href="#openapi">OpenAPI</a></li>
+            <li><a href="#jsonapi">JSON:API</a></li>
+            <li><a href="#graphql">GraphQL</a></li>
+            <li><a href="#classify">How types are classified</a></li>
+            <li><a href="#codec-map">Codec map</a></li>
+          </ul>
+          <p class="eyebrow">The output</p>
+          <ul>
+            <li><a href="#warp-drive">WarpDrive</a></li>
+            <li><a href="#millwork">Shapes and values</a></li>
+            <li><a href="#real-enums">Real Enums</a></li>
+            <li><a href="#formwright">Formwright validators</a></li>
+            <li><a href="#harnessed">Harnessed mocks</a></li>
+          </ul>
+          <p class="eyebrow">Going further</p>
+          <ul>
+            <li><a href="#extend">Custom behaviour</a></li>
+            <li><a href="#ci">In CI</a></li>
+            <li><a href="#limits">Known limits</a></li>
+          </ul>
+        </nav>
+      </aside>
+
+      <section id="start">
+        <p class="eyebrow">Getting started</p>
+        <h2>Generate from a contract</h2>
+        <p>
+          One API contract gives the typed parts of the Ember Workbench: the WarpDrive schemas, the
+          Millwork shapes and values, the Real Enums, the Formwright validators and the Harnessed
+          mocks. The contract can be OpenAPI 3.0 or 3.1, JSON:API (an OpenAPI document with JSON:API
+          bodies) or GraphQL.
+        </p>
+        <pre><code class="language-bash">pnpm add @millwork-ts/core @millwork-ts/warp-drive @millwork-ts/contract @real-enums/core
+pnpm add -D @millwork-ts/codegen @harnessed-ts/mock
+# GraphQL contracts: the mocks run each query with graphql
+pnpm add -D graphql</code></pre>
+        <p>Put a config in the app root:</p>
+        <pre><code class="language-ts">// millwork.config.ts
+import { defineConfig } from '@millwork-ts/codegen'
+
+export default defineConfig({
+  source: { path: 'api/openapi.yaml' }, // or a .graphql file
+  out: 'app/generated',
+  dates: '@millwork-ts/temporal',
+})</code></pre>
+        <p>
+          <strong>Ember apps:</strong> Ember compiles legacy decorators, so add
+          <code>decorators: 'legacy'</code>. The classes then use
+          <code>@field declare city: string</code>, and the mocks use <code>http</code> handlers in
+          place of <code>ApiHarness</code> classes. The default, <code>'standard'</code>, writes
+          <code>@field accessor city!: string</code>.
+        </p>
+        <p>Then run the CLI:</p>
+        <pre><code class="language-bash">npx millwork-codegen
+# millwork-codegen: wrote 11 files to app/generated</code></pre>
+        <p>
+          Call <code>registerContract()</code> once, before the first read. It registers the codecs
+          and the classes, and gives the store config.
+        </p>
+        <pre><code class="language-ts">import { useRecommendedStore } from '@warp-drive/core'
+import { JSONAPICache } from '@warp-drive/json-api'
+import { contractRequests, registerContract } from 'my-app/generated'
+
+const Store = useRecommendedStore({
+  cache: JSONAPICache,
+  ...registerContract(), // schemas and transformations
+  handlers: [contractRequests], // REST and GraphQL only
+})</code></pre>
+      </section>
+
+      <section id="output">
+        <p class="eyebrow">Getting started</p>
+        <h2>What it writes</h2>
+        <p>
+          Each file starts with a "do not edit" line. Run the CLI again when the contract changes.
+        </p>
+        <div class="table-wrap">
+          <table class="striped">
+            <thead>
+              <tr>
+                <th scope="col">File</th>
+                <th scope="col">What it holds</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>enums.ts</code></td>
+                <td>A Real Enums class for each enum, and the codec map.</td>
+              </tr>
+              <tr>
+                <td><code>structures.ts</code></td>
+                <td>A Millwork shape or value class for each object that is not an entity.</td>
+              </tr>
+              <tr>
+                <td><code>schemas.ts</code></td>
+                <td>A WarpDrive resource schema and a record type for each entity.</td>
+              </tr>
+              <tr>
+                <td><code>requests.ts</code></td>
+                <td>A request builder for each operation, for <code>store.request</code>.</td>
+              </tr>
+              <tr>
+                <td><code>normalizers.ts</code></td>
+                <td>REST and GraphQL: the handler that turns a response into JSON:API.</td>
+              </tr>
+              <tr>
+                <td><code>validators.ts</code></td>
+                <td>A Standard Schema validator for each type, for Formwright.</td>
+              </tr>
+              <tr>
+                <td><code>wire.ts</code></td>
+                <td>The raw JSON type of each type.</td>
+              </tr>
+              <tr>
+                <td><code>mocks.ts</code></td>
+                <td>Harnessed factories, mock state and API harnesses.</td>
+              </tr>
+              <tr>
+                <td><code>register.ts</code>, <code>index.ts</code></td>
+                <td><code>registerContract</code>, and one entry for all of it.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <code>targets</code> in the config picks the emitters. The default is all five:
+          <code>warp-drive</code>, <code>millwork</code>, <code>real-enums</code>,
+          <code>formwright</code> and <code>harnessed</code>.
+        </p>
+      </section>
+
+      <section id="openapi">
+        <p class="eyebrow">Contracts</p>
+        <h2>OpenAPI</h2>
+        <p>
+          The reader takes OpenAPI 3.0 and 3.1, in YAML or JSON. It reads each schema under
+          <code>components.schemas</code>, and each path and method.
+        </p>
+        <ul>
+          <li><code>allOf</code> merges into one object.</li>
+          <li>
+            <code>oneOf</code> or <code>anyOf</code> with a <code>discriminator</code> is a
+            polymorphic field. With no discriminator, it is an error: add one, or mark the field
+            <code>x-millwork: codec:&lt;name&gt;</code>.
+          </li>
+          <li>
+            <code>nullable: true</code> (3.0) and <code>type: [..., 'null']</code> (3.1) have the
+            same meaning.
+          </li>
+          <li>
+            An inline object gets the name of its parent and the property:
+            <code>Order.gift</code> gives <code>OrderGift</code>. A <code>title</code> or an
+            <code>x-millwork-name</code> replaces it.
+          </li>
+          <li>
+            <code>minLength</code>, <code>pattern</code>, <code>minimum</code>,
+            <code>maxItems</code> and the other JSON Schema rules go to the field
+            <code>rules</code>.
+          </li>
+          <li>Only local <code>$ref</code> values (<code>#/...</code>) are supported.</li>
+        </ul>
+      </section>
+
+      <section id="jsonapi">
+        <p class="eyebrow">Contracts</p>
+        <h2>JSON:API</h2>
+        <p>
+          JSON:API has no schema language of its own. Describe the API with an OpenAPI document
+          whose bodies are JSON:API documents. The reader finds each resource object: an object with
+          <code>type</code> (a <code>const</code>), <code>id</code> and <code>attributes</code>.
+        </p>
+        <ul>
+          <li>
+            <code>OrderResource</code> becomes the entity <code>Order</code>, with the type
+            <code>orders</code>.
+          </li>
+          <li>
+            Each <code>relationships.&lt;name&gt;.data</code> becomes a <code>belongsTo</code> (one
+            identifier) or a <code>hasMany</code> (a list). The target comes from the identifier
+            <code>type</code> constant.
+          </li>
+          <li>A response document gives its <code>data</code>.</li>
+        </ul>
+        <p>
+          The reader finds JSON:API by itself. To make it required, set
+          <code>source: { kind: 'jsonapi', path }</code>. WarpDrive reads JSON:API with no
+          normalizer, so there is no <code>normalizers.ts</code>.
+        </p>
+      </section>
+
+      <section id="graphql">
+        <p class="eyebrow">Contracts</p>
+        <h2>GraphQL</h2>
+        <p>
+          The reader takes SDL (<code>.graphql</code>) or an introspection result
+          (<code>.json</code>).
+        </p>
+        <pre><code class="language-ts">export default defineConfig({
+  source: { path: 'schema.graphql' },
+  dates: '@millwork-ts/temporal',
+  scalars: {
+    DateTime: 'datetime',
+    Money: { name: 'money', options: { wire: 'decimal' } },
+  },
+})</code></pre>
+        <ul>
+          <li>
+            An object type with <code>id: ID!</code> is an entity. Other object types are shapes.
+          </li>
+          <li>An <code>input</code> type is a shape and gets a validator.</li>
+          <li>
+            A <code>union</code> or an <code>interface</code> is polymorphic, with
+            <code>__typename</code> as the discriminator.
+          </li>
+          <li>
+            Each custom scalar needs a codec in <code>scalars</code>. If one is missing, it is an
+            error.
+          </li>
+          <li>
+            Each root field gets a query document and a request. The query selects every field, and
+            each relation one level deep.
+          </li>
+        </ul>
+        <pre><code class="language-ts">import { requests } from 'my-app/generated'
+
+const { content } = await store.request(requests.order({ id: '1' }))
+content.data.state // OrderState.Shipped</code></pre>
+      </section>
+
+      <section id="classify">
+        <p class="eyebrow">Contracts</p>
+        <h2>How types are classified</h2>
+        <p>
+          A contract does not say if an object is an entity, a shape or a value. Codegen decides
+          with these rules, in this order. The first rule that applies wins.
+        </p>
+        <ol>
+          <li>
+            A mark: <code>x-millwork: entity | shape | value</code> in OpenAPI, the
+            <code>@millwork(kind: ...)</code> directive in GraphQL, or the <code>classify</code> map
+            in the config.
+          </li>
+          <li>
+            <strong>Entity:</strong> a JSON:API resource object, a GraphQL type with
+            <code>id: ID!</code>, or an OpenAPI object with an <code>id</code> that a response gives
+            at the top level.
+          </li>
+          <li><strong>Value:</strong> each property is <code>readOnly</code>.</li>
+          <li><strong>Shape:</strong> every other object. A form can edit a shape.</li>
+        </ol>
+        <p>To see each decision and the rule that made it, run <code>explain</code>:</p>
+        <pre><code class="language-bash">npx millwork-codegen explain
+# Order: entity (entity: response id) at openapi.yaml#/components/schemas/Order
+# Price: value (value: all readOnly) at openapi.yaml#/components/schemas/Price
+# Address: shape (shape: default) at openapi.yaml#/components/schemas/Address</code></pre>
+        <p>
+          When an entity field holds an entity, it is a relation. The inverse is set when exactly
+          one field on each side links the two.
+        </p>
+      </section>
+
+      <section id="codec-map">
+        <p class="eyebrow">Contracts</p>
+        <h2>Codec map</h2>
+        <div class="table-wrap">
+          <table class="striped">
+            <thead>
+              <tr>
+                <th scope="col">Contract</th>
+                <th scope="col">Codec</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <code>string</code> + <code>date-time</code>, <code>date</code>,
+                  <code>time</code>, <code>duration</code>
+                </td>
+                <td>The date package in <code>dates</code>. There is no default.</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>string</code> + <code>uuid</code>, <code>email</code>, <code>uri</code>
+                </td>
+                <td><code>uuid</code>, <code>email</code>, <code>url</code></td>
+              </tr>
+              <tr>
+                <td><code>string</code> + <code>decimal</code></td>
+                <td><code>decimal</code></td>
+              </tr>
+              <tr>
+                <td><code>string</code> + <code>int64</code></td>
+                <td><code>bigint</code></td>
+              </tr>
+              <tr>
+                <td>An object with only <code>amount</code> and <code>currency</code></td>
+                <td>
+                  <code>money</code>: <code>wire: 'minor'</code> for an integer amount, else
+                  <code>'decimal'</code>
+                </td>
+              </tr>
+              <tr>
+                <td>An enum of strings</td>
+                <td>The generated Real Enums codec</td>
+              </tr>
+              <tr>
+                <td>Anything else</td>
+                <td>A plain field</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          To change one field, use the <code>codecs</code> map with the key <code>Type.field</code>.
+          To change a whole schema, mark it <code>x-millwork: codec:&lt;name&gt;</code>.
+        </p>
+        <pre><code class="language-ts">codecs: { 'Order.total': { name: 'money', options: { wire: 'minor' } } }</code></pre>
+      </section>
+
+      <section id="warp-drive">
+        <p class="eyebrow">The output</p>
+        <h2>WarpDrive</h2>
+        <p>
+          Each entity gets a resource schema and a record type. The default door is SchemaRecord.
+          Set <code>door: 'legacy'</code> for legacy-mode schemas.
+        </p>
+        <pre><code class="language-ts">export const OrderSchema = withDefaults({
+  type: 'order',
+  fields: [
+    valueField('state', 'order-state'),
+    valueField('total', 'money', { wire: 'decimal' }),
+    valueField('placedAt', 'datetime'),
+    shapeField('shipTo', Address),
+    shapeArrayField('items', LineItem),
+    shapeField('payment', { card: Card, bank: Bank }, { discriminator: '$type' }),
+    { kind: 'belongsTo', name: 'customer', type: 'customer', options: { async: false, inverse: null, linksMode: true } },
+  ],
+})</code></pre>
+        <h3>REST and GraphQL responses</h3>
+        <p>
+          WarpDrive's cache reads JSON:API. For a REST or GraphQL contract, codegen writes the
+          entity map and the <code>contractRequests</code> handler. A request with
+          <code>options.contract</code> gets its response as a JSON:API document. An embedded entity
+          becomes a relationship and an <code>included</code> member. The generated requests set the
+          option for you:
+        </p>
+        <pre><code class="language-ts">const { content } = await store.request(requests.getOrder('1'))
+content.data.customer.name</code></pre>
+      </section>
+
+      <section id="millwork">
+        <p class="eyebrow">The output</p>
+        <h2>Shapes and values</h2>
+        <p>Each object that is not an entity becomes a class in the class form, with its rules.</p>
+        <pre><code class="language-ts">export class Address extends Shape {
+  static override type = 'address'
+  @field(undefined, { rules: { minLength: 1, maxLength: 80 } }) accessor line1!: string
+  @field(undefined, { rules: { pattern: '^[0-9]{5}$' } }) accessor zip!: string
+}</code></pre>
+        <p>
+          The rules are the Millwork field rules. <code>shapeSchema</code> checks them. Hydrate does
+          not. See <a href="../guide/#validation">Validation</a>.
+        </p>
+      </section>
+
+      <section id="real-enums">
+        <p class="eyebrow">The output</p>
+        <h2>Real Enums</h2>
+        <pre><code class="language-ts">export class OrderState extends Enum {
+  static Pending = OrderState.of('pending')
+  static Shipped = OrderState.of('shipped')
+
+  @is() accessor isPending!: boolean
+  @is() accessor isShipped!: boolean
+}</code></pre>
+        <p>
+          A member name comes from the value in PascalCase. <code>x-enum-varnames</code> in OpenAPI
+          replaces it. <code>enumAccessors: false</code> in the config removes the
+          <code>@is()</code> accessors. <code>enumClasses</code> is the map for
+          <code>enumTransformations</code> from <code>@real-enums/warp-drive</code>, if you prefer
+          it to the Millwork codecs.
+        </p>
+      </section>
+
+      <section id="formwright">
+        <p class="eyebrow">The output</p>
+        <h2>Formwright validators</h2>
+        <p>
+          <code>validators</code> has a Standard Schema for each type. Each one checks raw JSON, a
+          shape or value, or a record with the same fields. Pass it to the Formwright
+          <code>@validator</code> argument.
+        </p>
+        <pre><code class="language-glimmer-ts">import { validators } from 'my-app/generated'
+
+&lt;template&gt;
+  &lt;Form @model={{this.address}} @validator={{validators.Address}} as |f|&gt;
+    &lt;f.Field @name="zip" /&gt;
+  &lt;/Form&gt;
+&lt;/template&gt;</code></pre>
+        <p>
+          An issue has the path of the field, such as <code>['items', 0, 'sku']</code>. A field
+          value of the wrong type is an issue at its path. The validator does not throw.
+        </p>
+      </section>
+
+      <section id="harnessed">
+        <p class="eyebrow">The output</p>
+        <h2>Harnessed mocks</h2>
+        <p>
+          <code>mocks.ts</code> calls <code>@harnessed-ts/mock</code>. It adds no mock logic of its
+          own.
+        </p>
+        <ul>
+          <li>
+            A factory for each type: <code>orderFactory.build()</code>. Each enum value of an entity
+            is a trait: <code>orderFactory.with('shipped')</code>.
+          </li>
+          <li><code>MockState</code>: the wire records of each entity.</li>
+          <li>An <code>ApiHarness</code> class for each tag, with a route for each operation.</li>
+          <li><code>openapi</code>, so Harnessed checks each exchange against the contract.</li>
+          <li>
+            For GraphQL: <code>sdl</code>, and a harness that runs each query against the schema.
+          </li>
+        </ul>
+        <pre><code class="language-ts">import { mock } from '@harnessed-ts/mock'
+import { harnesses, openapi, orderFactory, type MockState } from 'my-app/generated'
+
+const api = mock&lt;MockState&gt;(env, {
+  state: { orders: [orderFactory.with('shipped').build()], customers: [] },
+  openapi,
+})
+await api.use(...harnesses)</code></pre>
+        <p>
+          A factory value comes from the <code>example</code>, then the <code>default</code>, then
+          the codec and the rules. When it cannot make a value for a <code>pattern</code>, the CLI
+          gives a warning: add an <code>example</code> to the contract.
+        </p>
+      </section>
+
+      <section id="extend">
+        <p class="eyebrow">Going further</p>
+        <h2>Custom behaviour</h2>
+        <p>
+          Do not edit the generated files. To add behaviour to a shape or value, write the class in
+          your own file and name it in <code>extend</code>. The generated code then imports your
+          class.
+        </p>
+        <pre><code class="language-ts">extend: { Address: '../models/address.js' }</code></pre>
+      </section>
+
+      <section id="ci">
+        <p class="eyebrow">Going further</p>
+        <h2>In CI</h2>
+        <pre><code class="language-bash">npx millwork-codegen --check   # fails when a file differs from the contract
+npx millwork-codegen --watch   # writes the files again when the contract changes</code></pre>
+        <p>
+          The output goes through the app's Prettier config when the app has Prettier (an optional
+          peer). Two runs give the same bytes.
+        </p>
+      </section>
+
+      <section id="limits">
+        <p class="eyebrow">Going further</p>
+        <h2>Known limits</h2>
+        <ul>
+          <li>Swagger 2.0, AsyncAPI, Protobuf and gRPC are not supported.</li>
+          <li>Only local <code>$ref</code> values. Bundle a multi-file contract first.</li>
+          <li><code>oneOf</code> or <code>anyOf</code> with no discriminator is an error.</li>
+          <li>GraphQL operation documents and fragments of the app are not read.</li>
+          <li>A form for an entity validates its attributes. Relations are not part of it.</li>
+          <li>A list of a custom codec in a shape is not supported.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="container">
+      <small>
+        MIT © Joe Gaudet ·
+        <a href="../">Home</a> · <a href="https://github.com/joegaudet/millwork#readme">README</a> ·
+        <a href="../llms.txt">llms.txt</a> ·
+        <a href="https://github.com/joegaudet/millwork/blob/main/CONTRIBUTING.md">Contributing</a>
+      </small>
+      <p class="family">
+        <small>
+          More open source from <a href="https://joegaudet.com/">Joe Gaudet</a>, on the
+          <a href="https://joegaudet.com/ember-workbench/">Ember Workbench</a>:
+          <a href="https://joegaudet.com/harnessed/">harnessed</a> ·
+          <a href="https://joegaudet.com/real-enums/">real-enums</a> ·
+          <a href="https://joegaudet.com/millwork/" aria-current="page">Millwork</a> ·
+          <a href="https://joegaudet.com/ember-formwright/">Formwright</a> ·
+          <a href="https://joegaudet.com/ember-joinery/">Joinery</a> ·
+          <a href="https://joegaudet.com/switchyard/">switchyard</a>
+        </small>
+      </p>
+    </footer>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+  </body>
+</html>

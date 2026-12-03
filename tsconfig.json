@@ -8,6 +8,12 @@
       "path": "./packages/warp-drive"
     },
     {
+      "path": "./packages/contract"
+    },
+    {
+      "path": "./packages/codegen"
+    },
+    {
       "path": "./packages/temporal"
     },
     {

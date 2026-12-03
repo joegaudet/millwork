@@ -1,0 +1,125 @@
+openapi: 3.1.0
+info:
+  title: Orders (JSON:API)
+  version: 1.0.0
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      responses:
+        '200':
+          description: All orders.
+          content:
+            application/vnd.api+json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/OrderResource' } }
+                  included:
+                    { type: array, items: { $ref: '#/components/schemas/CustomerResource' } }
+  /orders/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getOrder
+      tags: [orders]
+      responses:
+        '200':
+          description: One order.
+          content:
+            application/vnd.api+json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/OrderResource' }
+  /customers/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getCustomer
+      tags: [customers]
+      responses:
+        '200':
+          description: One customer.
+          content:
+            application/vnd.api+json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/CustomerResource' }
+components:
+  schemas:
+    OrderState:
+      type: string
+      enum: [pending, shipped, cancelled]
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: string }
+        currency: { type: string }
+    Address:
+      type: object
+      required: [line1, city, zip]
+      properties:
+        line1: { type: string, minLength: 1, maxLength: 80 }
+        city: { type: string, minLength: 1 }
+        zip: { type: string, pattern: '^[0-9]{5}$' }
+    Identifier:
+      type: object
+      required: [type, id]
+      properties:
+        type: { type: string }
+        id: { type: string }
+    OrderResource:
+      type: object
+      required: [type, id, attributes]
+      properties:
+        type: { type: string, const: orders }
+        id: { type: string }
+        attributes:
+          type: object
+          required: [number, state, total, placedAt, shipTo]
+          properties:
+            number: { type: string }
+            state: { $ref: '#/components/schemas/OrderState' }
+            total: { $ref: '#/components/schemas/Money' }
+            placedAt: { type: string, format: date-time }
+            shipTo: { $ref: '#/components/schemas/Address' }
+        relationships:
+          type: object
+          properties:
+            customer:
+              type: object
+              properties:
+                data:
+                  type: object
+                  properties:
+                    type: { type: string, const: customers }
+                    id: { type: string }
+    CustomerResource:
+      type: object
+      required: [type, id, attributes]
+      properties:
+        type: { type: string, const: customers }
+        id: { type: string }
+        attributes:
+          type: object
+          required: [name, email]
+          properties:
+            name: { type: string, minLength: 1 }
+            email: { type: string, format: email }
+        relationships:
+          type: object
+          properties:
+            orders:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      type: { type: string, const: orders }
+                      id: { type: string }

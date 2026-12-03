@@ -14,7 +14,8 @@ The difference is the same as the difference between an entity and a value objec
 [Entity vs Value Object](https://enterprisecraftsmanship.com/posts/entity-vs-value-object-the-ultimate-list-of-differences/).
 
 **Docs:** [joegaudet.com/millwork](https://joegaudet.com/millwork/) ·
-[Guide](https://joegaudet.com/millwork/guide/) · [API](https://joegaudet.com/millwork/api/) ·
+[Guide](https://joegaudet.com/millwork/guide/) · [Codegen](https://joegaudet.com/millwork/codegen/) ·
+[API](https://joegaudet.com/millwork/api/) ·
 [llms.txt](https://joegaudet.com/millwork/llms.txt)
 
 ## Example
@@ -35,12 +36,28 @@ invoice.total.toDecimalString() // "19.99"
 invoice.total === invoice.total // true
 ```
 
+## Generate from a contract
+
+`millwork-codegen` reads one OpenAPI, JSON:API or GraphQL contract. It writes the WarpDrive
+schemas, the Millwork shapes and values, the [real-enums](https://joegaudet.com/real-enums/)
+classes, the [Formwright](https://joegaudet.com/ember-formwright/) validators and the
+[harnessed](https://joegaudet.com/harnessed/) mocks. See the
+[codegen guide](https://joegaudet.com/millwork/codegen/) and
+[`@millwork-ts/codegen`](packages/codegen).
+
+```bash
+npx millwork-codegen          # write app/generated
+npx millwork-codegen --check  # in CI: fail when a file differs from the contract
+```
+
 ## Packages
 
 | Package                                          | Peer library                             | Codecs                                                                        |
 | ------------------------------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------- |
 | [`@millwork-ts/core`](packages/core)             | none                                     | `money`, `decimal`, `latlng`, `url`, `uuid` and more; shapes and values       |
 | [`@millwork-ts/warp-drive`](packages/warp-drive) | `@warp-drive/core` 5.8 or later          | Transformations, schema fields, `checkout`, `@attr` transforms                |
+| [`@millwork-ts/codegen`](packages/codegen)       | none (a dev tool)                        | the `millwork-codegen` CLI: contract to code                                  |
+| [`@millwork-ts/contract`](packages/contract)     | none                                     | run-time helpers for generated code                                           |
 | [`@millwork-ts/temporal`](packages/temporal)     | `temporal-polyfill` (optional)           | `date`, `time`, `datetime`, `zoned-datetime`, `duration`, `interval` and more |
 | [`@millwork-ts/luxon`](packages/luxon)           | `luxon`                                  | the same date codecs                                                          |
 | [`@millwork-ts/date-fns`](packages/date-fns)     | `date-fns`, `@date-fns/tz`               | `date`, `datetime`, `epoch`, `duration`, `interval`, `zoned-datetime`         |
