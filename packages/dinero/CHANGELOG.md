@@ -1,5 +1,12 @@
 # @millwork-ts/dinero
 
+## 1.1.0
+
+### Patch Changes
+
+- Updated dependencies [7b66d71]
+  - @millwork-ts/core@1.1.0
+
 ## 1.0.0
 
 ### Major Changes
