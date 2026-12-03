@@ -494,25 +494,12 @@ details {
   }
 }
 
-/* Footer */
-body > footer {
-  border-top: 1px solid var(--pico-muted-border-color);
-  padding-block: 2.5rem;
-  color: var(--pico-muted-color);
-}
-
-body > footer a {
-  color: inherit;
-}
-
-/* The row of sibling projects under the footer's own links. */
-body > footer .family {
-  margin: 0.5rem 0 0;
-}
-
-body > footer [aria-current='page'] {
-  font-weight: 600;
-  text-decoration: none;
+/* The Workbench footer. The footer and its CSS (workbench-footer.css) come from the Workbench
+   footer kit in scripts/workbench-footer/. Here the site gives its accent, width and gutter. */
+.wb-footer {
+  --wb-accent: var(--pico-primary);
+  --wb-max: 1200px;
+  --wb-gutter: var(--space-gutter);
 }
 
 /* Code blocks: one editor-style surface in both schemes. Pico pads the inner

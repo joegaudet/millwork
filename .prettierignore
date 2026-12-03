@@ -4,3 +4,6 @@ pnpm-lock.yaml
 coverage/
 .claude/
 examples/*/package-lock.json
+# The Workbench footer kit and its written copies (workbench-footer.json). Do not format them.
+scripts/workbench-footer/
+docs/site/workbench-footer.css
