@@ -69,18 +69,25 @@
     </nav>
 
     <header class="hero-band">
+      <div class="wood" aria-hidden="true"></div>
+      <script>
+        // A new wood grain on each load: a random seed and grain size.
+        ;(() => {
+          const wood = document.currentScript.previousElementSibling
+          const s = Math.floor(Math.random() * 10000)
+          const f = `${(0.0004 + Math.random() * 0.0004).toFixed(5)} ${(0.007 + Math.random() * 0.005).toFixed(4)}`
+          const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' preserveAspectRatio='none'><filter id='g' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='2' seed='${s}'/><feColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 0.83  0 0 0 0 0.64  1 0 0 0 0'/><feComponentTransfer><feFuncA type='table' tableValues='0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0'/></feComponentTransfer></filter><rect width='1600' height='900' filter='url(#g)'/></svg>`
+          wood.style.backgroundImage = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`
+        })()
+      </script>
       <div class="container hero">
         <div class="hero-copy">
           <p class="eyebrow">Wire codecs, shapes and values for WarpDrive</p>
-          <h1>
-            Rough wire stock in.
-            <span class="gradient-text">Finished parts</span> out.
-          </h1>
+          <h1>Money, dates and decimals <span class="gradient-text">as value objects</span>.</h1>
           <p class="hero-sub">
-            Your API sends strings and loose JSON. Millwork mills them into money, dates, decimals,
-            phone numbers, colors and nested shapes: real objects that compare by value, track their
-            own edits, and go back on the wire in the form they came in. For WarpDrive and
-            ember-data.
+            Your API sends strings and loose JSON. Millwork converts them to money, dates, decimals,
+            phone numbers, colours and nested shapes. These objects compare by value, track their
+            edits and go back to the wire in their first format. For WarpDrive and ember-data.
           </p>
           <div class="hero-actions">
             <a href="#install" role="button">Get started</a>
@@ -189,7 +196,7 @@
     <main class="container">
       <section id="why">
         <p class="eyebrow">Why</p>
-        <h2>Ask the value, not the payload</h2>
+        <h2>Parse each field once, at the edge of the app</h2>
         <p>
           A money field that arrives as JSON gets the same parse, the same float math and the same
           format in every component that shows it. Mill it once, at the edge of the store, and every
@@ -354,7 +361,7 @@ line.price = price.with({ label: 'Sale' })</code></pre>
 
       <section id="doors">
         <p class="eyebrow">Wire it up</p>
-        <h2>Two doors into WarpDrive</h2>
+        <h2>Use it with SchemaRecord or legacy models</h2>
         <p>
           Use SchemaRecord with JSON schemas, or keep the class form on a legacy-mode store. Both
           read the same codecs and the same shape classes.
@@ -417,7 +424,7 @@ export const OrderSchema = withDefaults(modelSchema('order', OrderFields))
 
       <section id="contract">
         <p class="eyebrow">One contract</p>
-        <h2>One contract, every layer</h2>
+        <h2>Generate the code from your API contract</h2>
         <p>
           Point <code>millwork-codegen</code> at an OpenAPI, JSON:API or GraphQL contract. It writes
           the WarpDrive schemas, the Millwork shapes and values, the
@@ -637,7 +644,7 @@ export default useLegacyStore({
 
       <section id="more">
         <p class="eyebrow">More</p>
-        <h2>Part of the Ember Workbench</h2>
+        <h2>Other Workbench tools</h2>
         <p>
           Millwork is one of the tools on the
           <a href="https://joegaudet.com/ember-workbench/">Ember Workbench</a>. For closed lists,
