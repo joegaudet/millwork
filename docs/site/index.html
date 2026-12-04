@@ -6,7 +6,7 @@
     <title>Millwork: shapes, values and wire codecs for WarpDrive</title>
     <meta
       name="description"
-      content="Millwork turns rough wire data into finished parts for WarpDrive and ember-data: money, dates, decimals, phone numbers, colors and nested shapes, as real objects that compare by value."
+      content="Millwork turns wire data into real objects for WarpDrive and ember-data. Money, dates, decimals, phone numbers, colors and nested shapes compare by value."
     />
     <link rel="canonical" href="https://joegaudet.com/millwork/" />
     <!-- Link previews (Slack, X, LinkedIn, iMessage). The source of the card is docs/social-card.html. -->
@@ -23,7 +23,7 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Millwork: rough wire stock in, finished parts out. Shapes, values and wire codecs for WarpDrive."
+      content="Millwork: money, dates and decimals as value objects. Shapes, values and wire codecs for WarpDrive."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link
@@ -198,9 +198,9 @@
         <p class="eyebrow">Why</p>
         <h2>Parse each field once, at the edge of the app</h2>
         <p>
-          A money field that arrives as JSON gets the same parse, the same float math and the same
-          format in every component that shows it. Mill it once, at the edge of the store, and every
-          component gets a real <code>Money</code>.
+          A money field arrives as JSON. Each component that shows it repeats the same parse, float
+          math and format. Parse it once, at the edge of the store. Then every component gets a real
+          <code>Money</code>.
         </p>
         <div class="grid">
           <article>
@@ -243,7 +243,7 @@ order.total === order.total // true</code></pre>
             <h3>Equal by value</h3>
             <p>
               Each codec has an <code>equals</code>. <code>19.99 USD</code> equals
-              <code>19.990 USD</code>, so a set of an equal value clears the dirty flag.
+              <code>19.990 USD</code>, so a write of an equal value clears the dirty flag.
             </p>
           </article>
           <article>
@@ -252,7 +252,7 @@ order.total === order.total // true</code></pre>
             </svg>
             <h3>Plain JSON in the cache</h3>
             <p>
-              The WarpDrive cache keeps the raw wire form. The rich value lives on the record, and
+              The WarpDrive cache keeps the raw wire form. The record gives the value.
               <code>serialize</code> writes the same wire form back.
             </p>
           </article>
@@ -427,7 +427,7 @@ export const OrderSchema = withDefaults(modelSchema('order', OrderFields))
         <h2>Generate the code from your API contract</h2>
         <p>
           Point <code>millwork-codegen</code> at an OpenAPI, JSON:API or GraphQL contract. It writes
-          the WarpDrive schemas, the Millwork shapes and values, the
+          the WarpDrive schemas and the Millwork shapes and values. It also writes the
           <a href="https://joegaudet.com/real-enums/">real-enums</a> classes, the
           <a href="https://joegaudet.com/ember-formwright/">Formwright</a> validators and the
           <a href="https://joegaudet.com/harnessed/">harnessed</a> mocks. When the contract changes,
@@ -617,8 +617,8 @@ export const OrderSchema = withDefaults(modelSchema('order', OrderFields))
         <p class="eyebrow">Get started</p>
         <h2>Install</h2>
         <p>
-          Add core and the WarpDrive adapter, then one package for each peer library. Register the
-          adapter codecs before the store asks for its Transformations.
+          Add core and the WarpDrive adapter. Then add one package for each peer library. Register
+          the adapter codecs before the store asks for its Transformations.
         </p>
         <pre><code class="language-bash">pnpm add @millwork-ts/core @millwork-ts/warp-drive
 pnpm add @millwork-ts/luxon luxon</code></pre>
@@ -648,8 +648,8 @@ export default useLegacyStore({
         <p>
           Millwork is one of the tools on the
           <a href="https://joegaudet.com/ember-workbench/">Ember Workbench</a>. For closed lists,
-          such as an order status, use <a href="https://joegaudet.com/real-enums/">real-enums</a>:
-          real-enums names the words, Millwork shapes the values.
+          such as an order status, use <a href="https://joegaudet.com/real-enums/">real-enums</a>.
+          Use Millwork for the other values.
         </p>
         <ul>
           <li><a href="guide/">Guide</a>: codecs, shapes, both WarpDrive doors, validation.</li>

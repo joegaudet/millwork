@@ -1,15 +1,15 @@
 # Millwork
 
 > Shapes, values and wire codecs for WarpDrive and ember-data. A codec turns one raw wire
-> value (JSON) into an immutable value object, such as `Money` or a date, and back. A shape
-> is a nested object that the app edits in place, with change tracking by path. A value is
-> immutable: to change it, set a new one.
+> value (JSON) into an immutable value object, such as `Money` or a date. It also turns the
+> value back into JSON. A shape is a nested object that the app edits in place, with change
+> tracking by path. A value is immutable: to change it, set a new one.
 
 Install `@millwork-ts/core` and `@millwork-ts/warp-drive`. Add one package for each peer
-library: `@millwork-ts/temporal`, `@millwork-ts/luxon`, `@millwork-ts/date-fns`,
-`@millwork-ts/dayjs`, `@millwork-ts/dinero`, `@millwork-ts/decimal`, `@millwork-ts/phone`,
-`@millwork-ts/color`, `@millwork-ts/quantity`, `@millwork-ts/semver`, `@millwork-ts/ip`,
-`@millwork-ts/rrule`, `@millwork-ts/cron` and `@millwork-ts/geo`.
+library. The packages are `@millwork-ts/temporal`, `@millwork-ts/luxon`,
+`@millwork-ts/date-fns`, `@millwork-ts/dayjs`, `@millwork-ts/dinero`, `@millwork-ts/decimal`,
+`@millwork-ts/phone`, `@millwork-ts/color`, `@millwork-ts/quantity`, `@millwork-ts/semver`,
+`@millwork-ts/ip`, `@millwork-ts/rrule`, `@millwork-ts/cron` and `@millwork-ts/geo`.
 
 To generate the code from an API contract (OpenAPI, JSON:API or GraphQL), use
 `@millwork-ts/codegen` (the `millwork-codegen` CLI) and `@millwork-ts/contract`.
@@ -23,7 +23,7 @@ Full API as text: https://joegaudet.com/millwork/api/llms-full.txt
 
 1. Make every codec with `defineCodec({ name, parse, format, isValue, equals })` from
    `@millwork-ts/core`. Do not write a `Codec` object by hand: `defineCodec` gives the rules
-   for `null`, errors and freezing. `parse` may throw on bad input; `hydrate` then gives
+   for `null`, errors and freezing. `parse` can throw on bad input. Then `hydrate` gives
    `undefined` and a report to `onInvalid`.
 2. Never mutate a value. `Money`, dates, `Decimal`, `LatLng` and `Value` instances are
    immutable. To change a field, set a new value:
@@ -31,30 +31,31 @@ Full API as text: https://joegaudet.com/millwork/api/llms-full.txt
    `price.with({ label: 'Sale' })`.
 3. Choose shape or value on purpose. A shape (`extends Shape`) is a nested object that a form
    edits in place, such as an address. A value (a codec value, or `extends Value`) is a
-   quantity that is replaced whole, such as money or a date. Do not use the word "fragment".
+   quantity, such as money or a date. You replace a value whole. Do not use the word
+   "fragment".
 4. Every shape and value class has a unique `static override type = 'name'`. Never derive
    the name from the class name: minifiers rename classes. A second class with the same
    `type` throws.
 5. In SchemaRecord schemas, use the helpers from `@millwork-ts/warp-drive`: `valueField`,
    `valueArrayField`, `shapeField` and `shapeArrayField`. They make `kind: 'field'` fields.
-   Never declare a codec or a shape as `kind: 'object'` or `kind: 'schema-object'`: those
-   remove the class prototype and use a nested write path that loses edits.
+   Never declare a codec or a shape as `kind: 'object'` or `kind: 'schema-object'`. Those
+   kinds remove the class prototype and use a nested write path that loses edits.
 6. Give the store every Transformation with `transformations: transformations()` from
    `@millwork-ts/warp-drive`. Call `registerCodecs(codecs)` for each adapter package before
    `transformations()` runs. Do not register Millwork Transformations one by one.
 7. To edit a Polaris record, use `checkout` from `@millwork-ts/warp-drive`, not from
-   `@warp-drive/core`. The Millwork `checkout` lets the copy read its remote values.
-8. Change a shape array only with `add`, `remove` and `move`. It is frozen; `push` and
+   `@warp-drive/core`. With the Millwork `checkout`, the copy can read its remote values.
+8. Change a shape array only with `add`, `remove` and `move`. It is frozen, so `push` and
    `splice` do not work. Do not change the `key` of a member while you edit it.
 9. Use `isDirty`, `changes()` and `rollback(path?)` on a shape for dirty state. Do not
    compare JSON by hand.
 10. On a legacy `Model`, a value is `@attr('money', { wire: 'decimal' })`. Core codecs are
-    app transforms already; do not write a transform file. For a codec from another package,
+    app transforms already. Do not write a transform file. For a codec from another package,
     call `registerTransforms(owner, { datetime })` from `@millwork-ts/warp-drive/legacy` in an
     instance initializer. `store.push` does not run `@attr` transforms.
 11. A `Model` attribute cannot hold a shape. Put `@value`, `@shape` and `@shapeArray` from
-    `@millwork-ts/warp-drive/legacy` on a plain class, then
-    `withDefaults(modelSchema('order', OrderFields))` with `withDefaults` from
+    `@millwork-ts/warp-drive/legacy` on a plain class. Then make the schema with
+    `withDefaults(modelSchema('order', OrderFields))`, with `withDefaults` from
     `@warp-drive/legacy/model/migration-support`.
 12. Ember compiles legacy decorators: write `@field declare city: string`. With standard
     decorators, write `@field accessor city!: string`.
@@ -67,11 +68,13 @@ Full API as text: https://joegaudet.com/millwork/api/llms-full.txt
     (https://joegaudet.com/real-enums/), not a Millwork codec.
 16. When the app has an API contract, generate the code with `millwork-codegen` and a
     `millwork.config.ts` (`defineConfig` from `@millwork-ts/codegen`). Never edit the files in
-    the output directory: change the contract, the config (`classify`, `codecs`, `scalars`,
-    `extend`) or an `x-millwork` mark, then run the CLI again. Run `millwork-codegen --check`
-    in CI. Call `registerContract()` once, and spread it into the store config. For REST and
-    GraphQL, add the generated `contractRequests` to the store `handlers`, and use the
-    generated `requests` with `store.request`.
+    the output directory. Change the contract, the config (`classify`, `codecs`, `scalars`,
+    `extend`) or an `x-millwork` mark. Then run the CLI again. Run `millwork-codegen --check`
+    in CI.
+
+    Call `registerContract()` once. Spread its result into the store config. For REST and
+    GraphQL, add the generated `contractRequests` to the store `handlers`. Use the generated
+    `requests` with `store.request`.
 
 ## Example
 
