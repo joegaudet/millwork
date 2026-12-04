@@ -65,17 +65,17 @@ export const InvoiceSchema = withDefaults({
 
 - Each helper makes a `kind: 'field'` field. Do not use `kind: 'object'` or `schema-object`
   for a Millwork field
-  ([ADR 0001](https://github.com/joegaudet/millwork/blob/main/docs/adr/0001-codec-field-kind.md),
-  [ADR 0007](https://github.com/joegaudet/millwork/blob/main/docs/adr/0007-shape-field-kind.md)).
+  ([ADR 0001](https://joegaudet.com/millwork/docs/adr/0001-codec-field-kind/index.html),
+  [ADR 0007](https://joegaudet.com/millwork/docs/adr/0007-shape-field-kind/index.html)).
 - A read is memoized: `invoice.total === invoice.total`.
 - A shape writes the whole top-level raw value
-  ([ADR 0005](https://github.com/joegaudet/millwork/blob/main/docs/adr/0005-nested-write-strategy.md)).
+  ([ADR 0005](https://joegaudet.com/millwork/docs/adr/0005-nested-write-strategy/index.html)).
 
 ### Polaris records
 
 A Polaris record is immutable. Use `checkout` from this package, not from WarpDrive. It records
 the store, so the editable copy can read its remote values
-([ADR 0009](https://github.com/joegaudet/millwork/blob/main/docs/adr/0009-checkout-store.md)).
+([ADR 0009](https://joegaudet.com/millwork/docs/adr/0009-checkout-store/index.html)).
 
 ```ts
 import { checkout } from '@millwork-ts/warp-drive'
@@ -131,8 +131,8 @@ export const OrderSchema = withDefaults(modelSchema('order', OrderFields))
 ```
 
 The record is editable with no `checkout`, and `rollbackAttributes()` works for the whole
-record ([ADR 0003](https://github.com/joegaudet/millwork/blob/main/docs/adr/0003-legacy-door-base.md),
-[ADR 0012](https://github.com/joegaudet/millwork/blob/main/docs/adr/0012-legacy-door-and-registration.md)).
+record ([ADR 0003](https://joegaudet.com/millwork/docs/adr/0003-legacy-door-base/index.html),
+[ADR 0012](https://joegaudet.com/millwork/docs/adr/0012-legacy-door-and-registration/index.html)).
 
 ## License
 

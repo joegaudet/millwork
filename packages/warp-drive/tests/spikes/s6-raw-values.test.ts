@@ -1,5 +1,5 @@
 // Spike S6 (plan section 6): what `kind: 'object'` does to a class instance, and what the cache
-// does to raw values. The decision is in docs/adr/0001-codec-field-kind.md.
+// does to raw values. The decision is in docs/adr/0001-codec-field-kind/index.html.
 import { recordIdentifierFor } from '@warp-drive/core'
 import { checkout } from '@warp-drive/core/reactive'
 import type { ObjectValue, Value } from '@warp-drive/core/types/json/raw'

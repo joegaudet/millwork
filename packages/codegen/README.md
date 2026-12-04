@@ -74,4 +74,4 @@ An object becomes an entity, a shape or a value, in this order:
 3. Value: each property is `readOnly`.
 4. Shape: every other object.
 
-See [ADR 0015](https://github.com/joegaudet/millwork/blob/main/docs/adr/0015-codegen-classification.md).
+See [ADR 0015](https://joegaudet.com/millwork/docs/adr/0015-codegen-classification/index.html).
