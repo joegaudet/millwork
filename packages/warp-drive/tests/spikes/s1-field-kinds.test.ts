@@ -1,6 +1,6 @@
 // Spike S1 (plan section 6): the field kinds that Millwork depends on work on the installed
 // WarpDrive version. The default install is the latest 5.9.x; the CI `floors` job runs the same
-// file on 5.8.0. The matrix is in docs/adr/0004-version-floor.md.
+// file on 5.8.0. The matrix is in docs/adr/0004-version-floor/index.html.
 import { recordIdentifierFor } from '@warp-drive/core'
 import { checkout } from '@warp-drive/core/reactive'
 import type { HashFn } from '@warp-drive/core/types/schema/concepts'

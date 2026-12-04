@@ -1,7 +1,7 @@
 // Spike S4 (plan section 6): the legacy door. Option A puts Millwork shapes on
 // `@warp-drive/legacy/model-fragments`. Option B uses a plain `schema-object` in a legacy-mode
 // schema from `withDefaults` (migration-support). The decision is in
-// docs/adr/0003-legacy-door-base.md. The last block checks a real legacy `Model` class.
+// docs/adr/0003-legacy-door-base/index.html. The last block checks a real legacy `Model` class.
 import { setOwner } from '@ember/application'
 import { useLegacyStore } from '@warp-drive/legacy'
 import { Model, attr } from '@warp-drive/legacy/model'

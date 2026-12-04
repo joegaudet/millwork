@@ -1,6 +1,7 @@
 name: pages
 
-# Publishes docs/site to GitHub Pages, with the API reference in api/. The reference comes from
+# Publishes docs/site to GitHub Pages, with the API reference in api/ and the skillsaw
+# knowledge base (the plan and the ADRs) in docs/. The reference comes from
 # the sources of the latest release, not of main, so it never shows API that is not released.
 # release.yml starts this workflow after it publishes. A push to main that changes only the
 # site keeps the reference at that release. Before the first release (no v* tag), the
@@ -10,6 +11,9 @@ on:
     branches: [main]
     paths:
       - 'docs/site/**'
+      - 'docs/adr/**'
+      - 'docs/prd/**'
+      - 'docs/index.html'
       - 'docs/api.css'
       - 'typedoc.json'
       - 'packages/*/typedoc.json'
@@ -68,6 +72,9 @@ jobs:
       - run: |
           cp -R docs/site _site
           cp -R docs/api _site/api
+          # The skillsaw knowledge base: the plan, the ADRs and their index pages.
+          mkdir -p _site/docs
+          cp -R docs/adr docs/prd docs/index.html _site/docs/
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
