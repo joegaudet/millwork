@@ -78,7 +78,8 @@ lists of strings, such as an order status, use [real-enums](https://joegaudet.co
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). The design decisions are in [docs/adr/](docs/adr/).
+See [CONTRIBUTING.md](CONTRIBUTING.md). The plan and the design decisions are in the
+[knowledge base](https://joegaudet.com/millwork/docs/index.html).
 
 ## License
 

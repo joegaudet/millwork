@@ -1,8 +1,9 @@
 # Millwork
 
-Millwork turns wire data into real objects for WarpDrive and ember-data. The plan is in
-[docs/plan.md](docs/plan.md). The research is in [docs/research.md](docs/research.md). Design
-decisions are in [docs/adr/](docs/adr/).
+Millwork turns wire data into real objects for WarpDrive and ember-data. The plan is the PRD
+page `docs/prd/2026-12-01-millwork-plan/index.html`. The research is in
+[docs/research.md](docs/research.md). Design decisions are ADR pages in `docs/adr/`.
+`docs/index.html` is the knowledge base of these pages (see "Plans and decisions").
 
 ## The gate
 
@@ -36,3 +37,19 @@ core's source, and one module copy keeps `onInvalid` the same for the helper and
 - In `src/`, check types with `@sindresorhus/is`, not `typeof`. The lint rule enforces this.
 - Use the terms `shape` (mutable, tracked) and `value` (immutable). Do not use "fragment".
 - Write all prose in ASD-STE100 Simplified Technical English.
+
+## Plans and decisions
+
+The plan and the ADRs are skillsaw pages: one HTML file for each, and the HTML is the source.
+They are on the site at https://joegaudet.com/millwork/docs/index.html. Do not write a new
+plan or ADR in Markdown.
+
+- A new decision: `npx @skillsaw/cli adr new <slug> --title "<Decision>" --owner "<Deciders>" --prd docs/prd/2026-12-01-millwork-plan`.
+- After you edit a page: `npx @skillsaw/cli adr build <file>` (or `prd build`), then
+  `npx @skillsaw/cli tree build`. Do not edit `docs/adr/index.html`, `docs/prd/index.html`,
+  `docs/index.html` or `docs/*/_assets/`: the CLI writes them.
+- `docs/tree.json` places the pages in the knowledge base. Its `up` link goes to the Ember
+  Workbench knowledge base.
+- The pages that came from Markdown keep the text of the Markdown file. A section that the
+  Markdown file did not have says "Not recorded in the original ADR" (or plan), so
+  `adr check` and `prd check` report those sections.

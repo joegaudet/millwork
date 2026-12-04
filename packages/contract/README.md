@@ -37,4 +37,4 @@ toJsonApi(entities, 'Order', { id: 1, number: 'A-1', customer: { id: 'c1', name:
 ```
 
 See the [codegen guide](https://joegaudet.com/millwork/codegen/) and
-[ADR 0017](https://github.com/joegaudet/millwork/blob/main/docs/adr/0017-normalizers.md).
+[ADR 0017](https://joegaudet.com/millwork/docs/adr/0017-normalizers/index.html).

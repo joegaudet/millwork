@@ -1,0 +1,11 @@
+{
+  "livery": {
+    "name": "Millwork",
+    "logo": "docs/site/logo.svg",
+    "accent": "#4d7c0f",
+    "accentDark": "#a3e635"
+  },
+  "tracker": {
+    "pagesUrl": "https://joegaudet.com/millwork"
+  }
+}

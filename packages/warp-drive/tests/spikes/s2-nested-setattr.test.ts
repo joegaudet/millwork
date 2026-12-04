@@ -1,6 +1,6 @@
 // Spike S2 (plan section 6): nested writes in the `@warp-drive/json-api` cache. The upstream
 // issue draft is in docs/adr/upstream-nested-setattr.md. The strategy is in
-// docs/adr/0005-nested-write-strategy.md.
+// docs/adr/0005-nested-write-strategy/index.html.
 import { recordIdentifierFor } from '@warp-drive/core'
 import { checkout } from '@warp-drive/core/reactive'
 import { describe, expect, test } from 'vitest'

@@ -1,5 +1,5 @@
 // Spike S3 (plan section 6): `record.field === record.field` for a Transformation that returns
-// an object. The decision is in docs/adr/0002-memo-cache.md.
+// an object. The decision is in docs/adr/0002-memo-cache/index.html.
 import { recordIdentifierFor } from '@warp-drive/core'
 import { checkout } from '@warp-drive/core/reactive'
 import type { Transformation } from '@warp-drive/core/reactive'

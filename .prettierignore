@@ -7,3 +7,9 @@ examples/*/package-lock.json
 # The Workbench footer kit and its written copies (workbench-footer.json). Do not format them.
 scripts/workbench-footer/
 docs/site/workbench-footer.css
+# The skillsaw pages and the files that the skillsaw CLI writes. The CLI checks the bytes.
+docs/adr/
+docs/prd/
+docs/index.html
+docs/tree.json
+.skillsaw/

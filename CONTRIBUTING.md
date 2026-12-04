@@ -2,14 +2,15 @@
 
 ## Layout
 
-| Path                  | Contents                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------ |
-| `packages/core`       | `@millwork-ts/core`: the codec contract, shapes, values and the codecs that need no peer library |
-| `packages/warp-drive` | `@millwork-ts/warp-drive`: Transformations, `@attr` transforms and nested fields for WarpDrive   |
-| `packages/<library>`  | `@millwork-ts/<library>`: the codecs for one peer library                                        |
-| `docs/site/`          | The website (see "The website")                                                                  |
-| `docs/plan.md`        | The plan and the milestones                                                                      |
-| `docs/adr/`           | Architecture decision records                                                                    |
+| Path                  | Contents                                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `packages/core`       | `@millwork-ts/core`: the codec contract, shapes, values and the codecs that need no peer library     |
+| `packages/warp-drive` | `@millwork-ts/warp-drive`: Transformations, `@attr` transforms and nested fields for WarpDrive       |
+| `packages/<library>`  | `@millwork-ts/<library>`: the codecs for one peer library                                            |
+| `docs/site/`          | The website (see "The website")                                                                      |
+| `docs/prd/`           | The plan and the milestones, as a skillsaw PRD page                                                  |
+| `docs/adr/`           | Architecture decision records, as skillsaw ADR pages                                                 |
+| `docs/index.html`     | The knowledge base of the plan and the ADRs (`docs/tree.json`; see CLAUDE.md, "Plans and decisions") |
 
 ## The gate
 
@@ -28,7 +29,9 @@ hand-written HTML on Pico.css, with one shared `site.css`. There is no build ste
   `workbench-footer.json`, then run `node scripts/workbench-footer/footer.mjs`. `pnpm test` fails
   when a footer is not current.
 
-`.github/workflows/pages.yml` deploys the site on each push to `main` that changes `docs/site/`.
+`.github/workflows/pages.yml` deploys the site on each push to `main` that changes `docs/site/`
+or the skillsaw pages. It copies `docs/adr/`, `docs/prd/` and `docs/index.html` to `docs/` of
+the site, so the knowledge base is at https://joegaudet.com/millwork/docs/index.html.
 
 No tool makes the site from the code. So **a PR that changes something that the site shows
 also changes the site**:
@@ -74,6 +77,7 @@ To see the site on your computer:
 python3 -m http.server 8766 --directory docs/site
 # With the API reference, the same as Pages deploys it:
 pnpm build && pnpm docs:api && rm -rf _site && cp -R docs/site _site && cp -R docs/api _site/api
+mkdir -p _site/docs && cp -R docs/adr docs/prd docs/index.html _site/docs/
 python3 -m http.server 8766 --directory _site
 ```
 

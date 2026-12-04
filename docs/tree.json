@@ -1,0 +1,21 @@
+{
+  "title": "Millwork knowledge base",
+  "owner": "Joe Gaudet",
+  "groups": [
+    {
+      "id": "plan",
+      "title": "Plan",
+      "summary": "The plan of Millwork and the decisions that it gave."
+    }
+  ],
+  "place": {
+    "prd/2026-12-01-millwork-plan": {
+      "group": "plan"
+    }
+  },
+  "published": {},
+  "up": {
+    "title": "Ember Workbench",
+    "url": "https://ember-workbench.dev/knowledge-base/"
+  }
+}

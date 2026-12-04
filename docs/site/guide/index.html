@@ -1024,8 +1024,7 @@ export const OrderSchema = withDefaults(modelSchema('order', OrderFields))</code
             <strong>Shapes write the whole top-level value.</strong> The nested write path of the
             JSON:API cache loses sibling edits. It also throws on a field with no remote value. So a
             shape write copies one top-level value. The copy costs more for a large shape.
-            <a
-              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0005-nested-write-strategy.md"
+            <a href="https://joegaudet.com/millwork/docs/adr/0005-nested-write-strategy/index.html"
               >ADR 0005</a
             >
           </li>
@@ -1033,16 +1032,14 @@ export const OrderSchema = withDefaults(modelSchema('order', OrderFields))</code
             <strong>Codecs use <code>kind: 'field'</code>, never <code>'object'</code>.</strong>
             <code>kind: 'object'</code> removes the prototype, so a <code>Money</code> would arrive
             as a plain object. Raw values in the cache are always JSON.
-            <a
-              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0001-codec-field-kind.md"
+            <a href="https://joegaudet.com/millwork/docs/adr/0001-codec-field-kind/index.html"
               >ADR 0001</a
             >
           </li>
           <li>
             <strong>Shapes are not <code>schema-object</code> fields.</strong> WarpDrive tools do
             not see the nested fields of a shape. The Millwork class holds them.
-            <a
-              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0007-shape-field-kind.md"
+            <a href="https://joegaudet.com/millwork/docs/adr/0007-shape-field-kind/index.html"
               >ADR 0007</a
             >
           </li>
@@ -1050,49 +1047,44 @@ export const OrderSchema = withDefaults(modelSchema('order', OrderFields))</code
             <strong>Use the Millwork <code>checkout</code>.</strong> WarpDrive has no public link
             from a copy to its store. The WarpDrive <code>checkout</code> works only if the app read
             the immutable record first.
-            <a
-              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0009-checkout-store.md"
+            <a href="https://joegaudet.com/millwork/docs/adr/0009-checkout-store/index.html"
               >ADR 0009</a
             >
           </li>
           <li>
             <strong>A <code>Model</code> attribute cannot hold a shape</strong>, and
             <code>store.push</code> does not run <code>@attr</code> transforms.
-            <a
-              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0003-legacy-door-base.md"
+            <a href="https://joegaudet.com/millwork/docs/adr/0003-legacy-door-base/index.html"
               >ADR 0003</a
             >,
             <a
-              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0012-legacy-door-and-registration.md"
+              href="https://joegaudet.com/millwork/docs/adr/0012-legacy-door-and-registration/index.html"
               >ADR 0012</a
             >
           </li>
           <li>
             <strong>A push gives a new value</strong>, also when the JSON is equal. Code that
             compares by reference sees new data.
-            <a href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0008-memo-keys.md"
-              >ADR 0008</a
-            >
+            <a href="https://joegaudet.com/millwork/docs/adr/0008-memo-keys/index.html">ADR 0008</a>
           </li>
           <li>
             <strong>No <code>subscribe</code>.</strong> Signals give reactivity in Ember. A template
             that reads a shape renders again after a write, a rollback or a push.
-            <a
-              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0011-change-tracking.md"
+            <a href="https://joegaudet.com/millwork/docs/adr/0011-change-tracking/index.html"
               >ADR 0011</a
             >
           </li>
           <li>
             <strong>Temporal in Safari</strong> needs <code>temporal-polyfill</code>.
             <a
-              href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0006-temporal-browser-support.md"
+              href="https://joegaudet.com/millwork/docs/adr/0006-temporal-browser-support/index.html"
               >ADR 0006</a
             >
           </li>
         </ul>
         <p>
           The minimum WarpDrive version is 5.8.0 (<a
-            href="https://github.com/joegaudet/millwork/blob/main/docs/adr/0004-version-floor.md"
+            href="https://joegaudet.com/millwork/docs/adr/0004-version-floor/index.html"
             >ADR 0004</a
           >). All decisions are in
           <a href="https://github.com/joegaudet/millwork/tree/main/docs/adr">docs/adr</a>.
