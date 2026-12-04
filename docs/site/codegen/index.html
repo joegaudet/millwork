@@ -6,7 +6,7 @@
     <title>Codegen · Millwork</title>
     <meta
       name="description"
-      content="Millwork codegen: one OpenAPI, JSON:API or GraphQL contract gives the WarpDrive schemas, Millwork shapes and values, Real Enums, Formwright validators and Harnessed mocks."
+      content="Millwork codegen reads one OpenAPI, JSON:API or GraphQL contract. It writes the WarpDrive schemas, Millwork shapes and values, Real Enums, Formwright validators and Harnessed mocks."
     />
     <link rel="canonical" href="https://joegaudet.com/millwork/codegen/" />
     <meta property="og:type" content="article" />
@@ -98,10 +98,10 @@
         <p class="eyebrow">Getting started</p>
         <h2>Generate from a contract</h2>
         <p>
-          One API contract gives the typed parts of the Ember Workbench: the WarpDrive schemas, the
-          Millwork shapes and values, the Real Enums, the Formwright validators and the Harnessed
-          mocks. The contract can be OpenAPI 3.0 or 3.1, JSON:API (an OpenAPI document with JSON:API
-          bodies) or GraphQL.
+          One API contract gives the typed parts of the Ember Workbench. Codegen writes the
+          WarpDrive schemas, the Real Enums and the Millwork shapes and values. It also writes the
+          Formwright validators and the Harnessed mocks. The contract can be OpenAPI 3.0 or 3.1,
+          JSON:API (an OpenAPI document with JSON:API bodies) or GraphQL.
         </p>
         <pre><code class="language-bash">pnpm add @millwork-ts/core @millwork-ts/warp-drive @millwork-ts/contract @real-enums/core
 pnpm add -D @millwork-ts/codegen @harnessed-ts/mock
@@ -119,7 +119,7 @@ export default defineConfig({
         <p>
           <strong>Ember apps:</strong> Ember compiles legacy decorators, so add
           <code>decorators: 'legacy'</code>. The classes then use
-          <code>@field declare city: string</code>, and the mocks use <code>http</code> handlers in
+          <code>@field declare city: string</code>. The mocks use <code>http</code> handlers in
           place of <code>ApiHarness</code> classes. The default, <code>'standard'</code>, writes
           <code>@field accessor city!: string</code>.
         </p>
@@ -128,7 +128,7 @@ export default defineConfig({
 # millwork-codegen: wrote 11 files to app/generated</code></pre>
         <p>
           Call <code>registerContract()</code> once, before the first read. It registers the codecs
-          and the classes, and gives the store config.
+          and the classes. It also returns the store config.
         </p>
         <pre><code class="language-ts">import { useRecommendedStore } from '@warp-drive/core'
 import { JSONAPICache } from '@warp-drive/json-api'
@@ -213,7 +213,7 @@ const Store = useRecommendedStore({
           <li><code>allOf</code> merges into one object.</li>
           <li>
             <code>oneOf</code> or <code>anyOf</code> with a <code>discriminator</code> is a
-            polymorphic field. With no discriminator, it is an error: add one, or mark the field
+            polymorphic field. With no discriminator, it is an error. Add one, or mark the field
             <code>x-millwork: codec:&lt;name&gt;</code>.
           </li>
           <li>
@@ -230,7 +230,7 @@ const Store = useRecommendedStore({
             <code>maxItems</code> and the other JSON Schema rules go to the field
             <code>rules</code>.
           </li>
-          <li>Only local <code>$ref</code> values (<code>#/...</code>) are supported.</li>
+          <li>The reader supports only local <code>$ref</code> values (<code>#/...</code>).</li>
         </ul>
       </section>
 
@@ -255,7 +255,7 @@ const Store = useRecommendedStore({
           <li>A response document gives its <code>data</code>.</li>
         </ul>
         <p>
-          The reader finds JSON:API by itself. To make it required, set
+          The reader finds JSON:API by itself. To require JSON:API, set
           <code>source: { kind: 'jsonapi', path }</code>. WarpDrive reads JSON:API with no
           normalizer, so there is no <code>normalizers.ts</code>.
         </p>
@@ -305,7 +305,7 @@ content.data.state // OrderState.Shipped</code></pre>
         <h2>How types are classified</h2>
         <p>
           A contract does not say if an object is an entity, a shape or a value. Codegen decides
-          with these rules, in this order. The first rule that applies wins.
+          with these rules, in this order. It uses the first rule that applies.
         </p>
         <ol>
           <li>
@@ -314,9 +314,9 @@ content.data.state // OrderState.Shipped</code></pre>
             in the config.
           </li>
           <li>
-            <strong>Entity:</strong> a JSON:API resource object, a GraphQL type with
-            <code>id: ID!</code>, or an OpenAPI object with an <code>id</code> that a response gives
-            at the top level.
+            <strong>Entity:</strong> a JSON:API resource object, or a GraphQL type with
+            <code>id: ID!</code>. In OpenAPI, an object with an <code>id</code> that a response
+            gives at the top level.
           </li>
           <li><strong>Value:</strong> each property is <code>readOnly</code>.</li>
           <li><strong>Shape:</strong> every other object. A form can edit a shape.</li>
@@ -327,8 +327,8 @@ content.data.state // OrderState.Shipped</code></pre>
 # Price: value (value: all readOnly) at openapi.yaml#/components/schemas/Price
 # Address: shape (shape: default) at openapi.yaml#/components/schemas/Address</code></pre>
         <p>
-          When an entity field holds an entity, it is a relation. The inverse is set when exactly
-          one field on each side links the two.
+          When an entity field holds an entity, it is a relation. Codegen sets the inverse when
+          exactly one field on each side links the two.
         </p>
       </section>
 
@@ -505,8 +505,8 @@ const api = mock&lt;MockState&gt;(env, {
 await api.use(...harnesses)</code></pre>
         <p>
           A factory value comes from the <code>example</code>, then the <code>default</code>, then
-          the codec and the rules. When it cannot make a value for a <code>pattern</code>, the CLI
-          gives a warning: add an <code>example</code> to the contract.
+          the codec and the rules. If the CLI cannot make a value for a <code>pattern</code>, it
+          gives a warning. To remove the warning, add an <code>example</code> to the contract.
         </p>
       </section>
 
@@ -515,8 +515,8 @@ await api.use(...harnesses)</code></pre>
         <h2>Custom behaviour</h2>
         <p>
           Do not edit the generated files. To add behaviour to a shape or value, write the class in
-          your own file and name it in <code>extend</code>. The generated code then imports your
-          class.
+          your own file. Then add the class to <code>extend</code>. The generated code then imports
+          your class.
         </p>
         <pre><code class="language-ts">extend: { Address: '../models/address.js' }</code></pre>
       </section>
@@ -536,12 +536,12 @@ npx millwork-codegen --watch   # writes the files again when the contract change
         <p class="eyebrow">Going further</p>
         <h2>Known limits</h2>
         <ul>
-          <li>Swagger 2.0, AsyncAPI, Protobuf and gRPC are not supported.</li>
+          <li>Codegen does not support Swagger 2.0, AsyncAPI, Protobuf or gRPC.</li>
           <li>Only local <code>$ref</code> values. Bundle a multi-file contract first.</li>
           <li><code>oneOf</code> or <code>anyOf</code> with no discriminator is an error.</li>
-          <li>GraphQL operation documents and fragments of the app are not read.</li>
-          <li>A form for an entity validates its attributes. Relations are not part of it.</li>
-          <li>A list of a custom codec in a shape is not supported.</li>
+          <li>Codegen does not read the GraphQL operation documents and fragments of the app.</li>
+          <li>A form for an entity validates its attributes. It does not validate relations.</li>
+          <li>Codegen does not support a list of a custom codec in a shape.</li>
         </ul>
       </section>
     </main>
