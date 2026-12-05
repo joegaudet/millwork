@@ -13,7 +13,44 @@
       "group": "plan"
     }
   },
-  "published": {},
+  "published": {
+    "tree": {
+      "url": "https://claude.ai/artifact/1zpm7Ymamge1ubKe1Hz1k8",
+      "hash": "09e9aab034050d73319f7e493ece3d78e475ffeed661a55923a82f2d63c5dcbd",
+      "pages": {
+        "adr/0001-codec-field-kind": "ab21a557a86691d6b577626d6e620b830ff8174bd1872fb2051b8756ea57e88e",
+        "adr/0002-memo-cache": "486ee4fd4fced5507a732ba8aaf8d351272e07ac9c848adbbb02ed5bf3ec81e3",
+        "adr/0003-legacy-door-base": "52ba1e3570d174d0a95c0f8f721107149131dc80488d435274e51f0db11a81d6",
+        "adr/0004-version-floor": "2db269aaf4409d4c1237cc35703acda00557127f5042a6c5000a0a4e6560e195",
+        "adr/0005-nested-write-strategy": "b263253d1d81b0f1fcdb0f1e7b32da35cb2f9220debd8212ac9ec38c965e3427",
+        "adr/0006-temporal-browser-support": "07d49c8daa32257f78d42de57816bcca1026bb7ee47651ac21937f4b4ef3eafd",
+        "adr/0007-shape-field-kind": "df0f7086355373fda706c320bb407285b4fca42aa279dc466e3a277761526a70",
+        "adr/0008-memo-keys": "012f02e3e00367bd24543c7ac6492cd487fa0cb2af6ebb84ea19abd10a7109f6",
+        "adr/0009-checkout-store": "a75fb36922993df652c97e9eaa35bd39f82314e864341fd37443da357ba3a275",
+        "adr/0010-declaration-forms": "e1f144aed3f555c89dfcdfd5cdc03d30ddce45457497d7afa56034f0e3f4721b",
+        "adr/0011-change-tracking": "baa76860eb67cd3c3478fde800a42d9554764bcb2f200c821d7a7e8ccbf960e6",
+        "adr/0012-legacy-door-and-registration": "4187be5f695aaad1e04b5fb7c07d830804eadc818f8b805fa4b66fd86ff97c7e",
+        "adr/0013-wkt-library": "bcdb8c90dcb8f1fb6ddb0123ee24d2dd8ff3d81ce6bf3fc0f84d8a19d5cabb83",
+        "adr/0014-codegen-package": "4c5d5b42cdc9c8d56be2ce32f918dcbcc207d37cc464979958be7219a10a3099",
+        "adr/0015-codegen-classification": "b5f323da13be12748951540529eec2bdc29759280e062a041418cb7e264a4cd4",
+        "adr/0016-field-rules": "f38cca029790ab4cfbd15e496732b345e81106ea230338e2ba429a461c2bb3eb",
+        "adr/0017-normalizers": "e1aa9a8a8943995ac2e511291aafa2d730cf8f7b7016a607f34e39cfbeb2f2e8",
+        "adr/0018-codegen-decorators": "d59f37ac0ed36e6999959f4877d59cfaff8a52d0c3f00c2fe0125d437992cb3c",
+        "adr/index": "5f72ec1f956abc9fb23a4610086892916e901d7001f9899869b27096cfc3b9ed",
+        "prd/2026-12-01-millwork-plan": "2a9978e37d9c31cf369e24116cdf60601cee4f2745401ee591d6aa6a1c45a2ae",
+        "prd/index": "8fa4fde7d3db0f2cd7e45f63d5d3e3865341cd0a5358eeabeadc1b1471f0c870",
+        "tree": "2f887f8e800d6d2f7d94e84857b5a0d1f94ca1e5872fca37e58c5bec2b56a558"
+      },
+      "assets": [
+        "529411ef24c0.css",
+        "90e13ef27881.js",
+        "c283cf60b06a-mermaid.LICENSE.txt"
+      ],
+      "root": "5075776ef7fbd804e1a2bb38f22d90d92ad29455b161ccf28b6c5f2b14a1d8ef",
+      "cli": "0.5.0",
+      "mode": "cdn"
+    }
+  },
   "up": {
     "title": "Ember Workbench",
     "url": "https://ember-workbench.dev/knowledge-base/"
