@@ -86,8 +86,7 @@ python3 -m http.server 8766 --directory _site
 Add a changeset (`pnpm changeset`) to each PR that changes a published package. The release
 flow is the same as in real-enums: `release.yml` opens the version PR, and a `v*` tag
 publishes. It publishes each version that is not on npm through
-`scripts/release-kit/publish.mjs`, with OIDC trusted publishing and provenance. There is no
-`NPM_TOKEN`.
+`scripts/release-kit/publish.mjs`, with OIDC trusted publishing and provenance. An optional `NPM_TOKEN` secret publishes a package that has no trust setting yet.
 
 `release.yml` and `scripts/release-kit/` come from the Ember Workbench release kit. Do not edit
 them. Change `release-kit.json`, then run `node scripts/release-kit/release-kit.mjs`. The test
