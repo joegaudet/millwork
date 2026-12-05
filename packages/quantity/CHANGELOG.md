@@ -1,5 +1,13 @@
 # @millwork-ts/quantity
 
+## 1.1.1
+
+### Patch Changes
+
+- d3f2cf3: Publish through OIDC trusted publishing only, with the Ember Workbench release kit. Each version from this release on has npm provenance.
+- Updated dependencies [d3f2cf3]
+  - @millwork-ts/core@1.1.1
+
 ## 1.1.0
 
 ### Patch Changes
