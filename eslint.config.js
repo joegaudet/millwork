@@ -14,6 +14,7 @@ export default tseslint.config(
       '_site/**',
       // The Workbench footer kit, a copy from joegaudet.github.io (workbench-footer.json).
       'scripts/workbench-footer/**',
+      'scripts/release-kit/**',
     ],
   },
   js.configs.recommended,

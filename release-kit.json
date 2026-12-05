@@ -1,0 +1,8 @@
+{
+  "repo": "joegaudet/millwork",
+  "npm": {
+    "packages": "packages/*",
+    "build": "pnpm clean && pnpm build"
+  },
+  "pages": true
+}
