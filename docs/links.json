@@ -1,0 +1,141 @@
+{
+  "issues": {},
+  "items": {},
+  "pages": {
+    "adr/0001-codec-field-kind": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0001-codec-field-kind/index.html",
+      "title": "Codecs use kind: 'field' and kind: 'array'",
+      "tracker": null
+    },
+    "adr/0002-memo-cache": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0002-memo-cache/index.html",
+      "title": "The adapter memoizes hydrate per record and field",
+      "tracker": null
+    },
+    "adr/0003-legacy-door-base": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0003-legacy-door-base/index.html",
+      "title": "The legacy door uses withDefaults and plain schema-object",
+      "tracker": null
+    },
+    "adr/0004-version-floor": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0004-version-floor/index.html",
+      "title": "The floor stays at WarpDrive 5.8.0",
+      "tracker": null
+    },
+    "adr/0005-nested-write-strategy": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0005-nested-write-strategy/index.html",
+      "title": "Shapes write the whole top-level raw value",
+      "tracker": null
+    },
+    "adr/0006-temporal-browser-support": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0006-temporal-browser-support/index.html",
+      "title": "temporal-polyfill is an optional peer",
+      "tracker": null
+    },
+    "adr/0007-shape-field-kind": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0007-shape-field-kind/index.html",
+      "title": "A shape is a kind: 'field' with a Millwork Transformation",
+      "tracker": null
+    },
+    "adr/0008-memo-keys": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0008-memo-keys/index.html",
+      "title": "Memo keys, and new raw values",
+      "tracker": null
+    },
+    "adr/0009-checkout-store": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0009-checkout-store/index.html",
+      "title": "Millwork finds the store of a checkout copy",
+      "tracker": null
+    },
+    "adr/0010-declaration-forms": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0010-declaration-forms/index.html",
+      "title": "The class form is the main form; the JSON form has equal power",
+      "tracker": null
+    },
+    "adr/0011-change-tracking": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0011-change-tracking/index.html",
+      "title": "Change tracking compares local and remote raw values",
+      "tracker": null
+    },
+    "adr/0012-legacy-door-and-registration": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0012-legacy-door-and-registration/index.html",
+      "title": "The legacy door, and codec registration by name",
+      "tracker": null
+    },
+    "adr/0013-wkt-library": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0013-wkt-library/index.html",
+      "title": "betterknown for the WKT codec",
+      "tracker": null
+    },
+    "adr/0014-codegen-package": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0014-codegen-package/index.html",
+      "title": "Codegen is a separate package with one intermediate form",
+      "tracker": null
+    },
+    "adr/0015-codegen-classification": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0015-codegen-classification/index.html",
+      "title": "How codegen classifies a contract type",
+      "tracker": null
+    },
+    "adr/0016-field-rules": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0016-field-rules/index.html",
+      "title": "Field rules in core",
+      "tracker": null
+    },
+    "adr/0017-normalizers": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0017-normalizers/index.html",
+      "title": "Codegen normalizers for REST and GraphQL wires",
+      "tracker": null
+    },
+    "adr/0018-codegen-decorators": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0018-codegen-decorators/index.html",
+      "title": "Codegen writes standard or legacy decorators",
+      "tracker": null
+    },
+    "prd/2026-12-01-millwork-plan": {
+      "kind": "prd",
+      "onePager": null,
+      "path": "docs/prd/2026-12-01-millwork-plan/index.html",
+      "title": "Millwork: plan",
+      "tracker": null
+    }
+  },
+  "tracker": null,
+  "version": 1
+}
