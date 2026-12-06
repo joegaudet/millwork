@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
+
 import { describe, expect, test } from 'vitest'
 
-import { readContract } from '../src/generate.js'
+import { generate, readContract } from '../src/generate.js'
 import type { ObjectType } from '../src/ir.js'
 import { fixture } from './helpers.js'
 
@@ -52,5 +54,37 @@ describe('the JSON:API profile', () => {
     const ops = (await read()).operations
     expect(ops[0]!.response).toEqual({ kind: 'array', of: { kind: 'ref', name: 'Order' } })
     expect(ops[1]!.response).toEqual({ kind: 'ref', name: 'Order' })
+  })
+})
+
+describe('the invoice contract of the millwork-fastapi example', () => {
+  const example = (name: string) =>
+    readFileSync(
+      new URL(`../../../python/millwork-fastapi/example/${name}`, import.meta.url),
+      'utf8',
+    )
+
+  test('each value of millwork_fastapi.types gets its valueField', async () => {
+    const files = await generate(
+      {
+        source: { path: 'invoices.jsonapi.yaml' },
+        dates: '@millwork-ts/temporal',
+        targets: ['warp-drive'],
+      },
+      { read: example, format: text => text },
+    )
+    const schemas = files.get('schemas.ts') ?? ''
+    const fields = schemas.match(/valueField\(.*\)/g)
+    expect(fields).toEqual([
+      "valueField('number')",
+      "valueField('total', 'money', { wire: 'decimal' })",
+      "valueField('rate', 'decimal')",
+      "valueField('due', 'date')",
+      "valueField('issued', 'datetime')",
+      "valueField('cutoff', 'time')",
+      "valueField('reference', 'uuid')",
+      "valueField('origin', 'latlng')",
+      "valueField('link', 'url')",
+    ])
   })
 })

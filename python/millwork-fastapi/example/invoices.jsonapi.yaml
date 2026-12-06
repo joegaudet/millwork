@@ -1,0 +1,71 @@
+# A JSON:API contract of the invoice of example/app.py, for millwork-codegen: the attributes,
+# with no relationship. It gives a Millwork valueField for each value (see "Values" in the
+# README). packages/codegen/tests/jsonapi.test.ts checks the fields.
+openapi: 3.1.0
+info:
+  title: Invoices (millwork-fastapi example)
+  version: 1.0.0
+paths:
+  /invoices:
+    get:
+      operationId: listInvoices
+      tags: [invoices]
+      responses:
+        '200':
+          description: The invoices.
+          content:
+            application/vnd.api+json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/InvoiceResource' } }
+  /invoices/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getInvoice
+      tags: [invoices]
+      responses:
+        '200':
+          description: One invoice.
+          content:
+            application/vnd.api+json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/InvoiceResource' }
+components:
+  schemas:
+    # An object with only `amount` and `currency` is money. A string amount is the decimal wire.
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: string, format: decimal }
+        currency: { type: string }
+    LatLng:
+      type: object
+      x-millwork: codec:latlng
+      required: [lat, lng]
+      properties:
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+    InvoiceResource:
+      type: object
+      required: [type, id, attributes]
+      properties:
+        type: { type: string, const: invoice }
+        id: { type: string }
+        attributes:
+          type: object
+          required: [number, total, rate, due, issued, reference]
+          properties:
+            number: { type: string }
+            total: { $ref: '#/components/schemas/Money' }
+            rate: { type: string, format: decimal }
+            due: { type: string, format: date }
+            issued: { type: string, format: date-time }
+            cutoff: { type: [string, 'null'], format: time }
+            reference: { type: string, format: uuid }
+            origin: { oneOf: [{ $ref: '#/components/schemas/LatLng' }, { type: 'null' }] }
+            link: { type: [string, 'null'], format: uri }
