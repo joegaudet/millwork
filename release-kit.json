@@ -4,5 +4,11 @@
     "packages": "packages/*",
     "build": "pnpm clean && pnpm build"
   },
-  "pages": true
+  "pages": true,
+  "pypi": [
+    {
+      "dir": "python/millwork-fastapi",
+      "name": "millwork-fastapi"
+    }
+  ]
 }
