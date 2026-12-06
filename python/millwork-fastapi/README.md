@@ -12,6 +12,7 @@ This package changes only what WarpDrive needs, and what fails on new versions:
 | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | The import fails on Pydantic 2.11 and later (`is_none_type`).                                                  | Puts the function back, only when it is missing.                                                         |
 | A schema field with a Pydantic validator (`AfterValidator` and the others) fails on Python 3.13 and later.     | Builds the annotation with `Annotated[...]`, only on Python 3.13 and later.                              |
+| A `Decimal` attribute is a JSON number: `0.10` is `0.1`, and a long decimal loses digits.                      | Writes each attribute in the JSON mode of Pydantic: `"0.10"`. See "Values".                              |
 | `meta.count` counts only the current page.                                                                     | Counts the whole filtered collection. Adds `meta.total`.                                                 |
 | A list has no `links`.                                                                                         | Adds `self`, `first`, `prev`, `next` and `last`.                                                         |
 | An error has `status_code` (an integer). A 404 has its source in `meta`.                                       | Sends JSON:API error objects: `status` (a string), `code`, `title`, `detail` and `source`.               |
@@ -124,14 +125,170 @@ builder.add_resource(
 builder.initialize()
 ```
 
-`example/app.py` is a full app with two resources. Run it with
+`example/app.py` is a full app with three resources. Run it with
 `uv run uvicorn example.main:app`.
 
 The paths have no ending slash (`/people/1`), the same as the URLs of the WarpDrive request
 builders. Give `ending_slash=True` to `add_resource` for the other form.
 
 Put a constraint in a Pydantic validator (`AfterValidator`), not in `Field(min_length=1)`.
-fastapi-jsonapi keeps the validators of an attribute, but not its `Field` constraints.
+fastapi-jsonapi keeps the validators of an attribute, but not its `Field` constraints. A
+`TypeAliasType` keeps all of them (see "Values").
+
+## Values
+
+A Millwork codec reads a value from its wire form, and writes the value in that form. Declare
+each value attribute with a type that Pydantic writes in the wire form of its codec. Then
+`valueField` on the WarpDrive side gives the Millwork value, and the schema reads what the codec
+writes. The types that need help are in `millwork_fastapi.types`.
+
+| Python value             | Declaration     | Column                    | Wire form                                | WarpDrive field                                     |
+| ------------------------ | --------------- | ------------------------- | ---------------------------------------- | --------------------------------------------------- |
+| `Decimal`                | `DecimalString` | `Numeric()`               | `"0.10"`                                 | `valueField('rate', 'decimal')`                     |
+| An amount and a currency | `Money`         | `JSON`                    | `{"amount": "19.99", "currency": "USD"}` | `valueField('total', 'money', { wire: 'decimal' })` |
+| `date`                   | `date`          | `Date`                    | `"2026-12-01"`                           | `valueField('due', 'date')`                         |
+| `datetime`               | `UtcDateTime`   | `DateTime(timezone=True)` | `"2026-12-01T14:30:00Z"`                 | `valueField('issued', 'datetime')`                  |
+| `time`, with no offset   | `time`          | `Time`                    | `"14:30:00"`, `"09:15:30.250000"`        | `valueField('cutoff', 'time')`                      |
+| `UUID`                   | `UUID`          | `Uuid`                    | `"6f9619ff-8b86-d011-b42d-00c04fc964ff"` | `valueField('reference', 'uuid')`                   |
+| A point                  | `LatLng`        | `JSON`                    | `{"lat": 43.6532, "lng": -79.3832}`      | `valueField('origin', 'latlng')`                    |
+| A URL                    | `UrlString`     | `String`                  | `"https://example.com/"`                 | `valueField('link', 'url')`                         |
+
+```python
+from datetime import date, time
+from uuid import UUID
+
+from millwork_fastapi import BaseModel
+from millwork_fastapi.types import DecimalString, LatLng, Money, UrlString, UtcDateTime
+
+# isort: split
+
+from pydantic import ConfigDict
+
+
+class InvoiceSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    total: Money
+    rate: DecimalString
+    due: date
+    issued: UtcDateTime
+    cutoff: time | None = None
+    reference: UUID
+    origin: LatLng | None = None
+    link: UrlString | None = None
+```
+
+On the WarpDrive side, the date codecs come from a date package, such as
+`@millwork-ts/temporal`:
+
+```ts
+import { codecs as temporal } from '@millwork-ts/temporal'
+import { registerCodecs, valueField } from '@millwork-ts/warp-drive'
+import { withDefaults } from '@warp-drive/core/reactive'
+
+registerCodecs(temporal) // before transformations() in the store
+
+export const InvoiceSchema = withDefaults({
+  type: 'invoice',
+  fields: [
+    valueField('total', 'money', { wire: 'decimal' }),
+    valueField('rate', 'decimal'),
+    valueField('due', 'date'),
+    valueField('issued', 'datetime'),
+    valueField('cutoff', 'time'),
+    valueField('reference', 'uuid'),
+    valueField('origin', 'latlng'),
+    valueField('link', 'url'),
+  ],
+})
+```
+
+`invoice.total` is a `Money`, `invoice.rate` is a `Decimal`, and `invoice.issued` is a
+`Temporal.Instant`. `packages/warp-drive/tests/fastapi/` reads, edits, creates and saves this
+invoice.
+
+### The rules of each type
+
+- `View` writes each attribute in the JSON mode of Pydantic, so a `Decimal` is a string.
+  fastapi-jsonapi alone gives the `Decimal` to FastAPI, which writes a JSON number: digits are
+  lost.
+- `DecimalString` is a `Decimal`. It keeps the digits and the scale: `"0.10"` stays `"0.10"`. It
+  writes plain notation: `Decimal("1E-7")` is `"0.0000001"`. The `money` codec does not read
+  `"1E-7"`. `NaN` and `Infinity` are not valid.
+- `UtcDateTime` changes each offset to UTC, and writes `Z`. A value with no offset is UTC: SQLite
+  gives back a `datetime` with no offset. A filter value with an offset changes to UTC too.
+- `Money` and `LatLng` are frozen Pydantic models. `Money.amount` is a `Decimal`, and
+  `Money.currency` is an ISO 4217 code in upper case. A `Money` dumps as its wire form in Python
+  mode too, so a `JSON` column can keep it.
+- `UrlString` is a `str`. It accepts `http`, `https`, `mailto` and `tel`, the same as the `url`
+  codec. It writes the URL in the form of the `URL` of the browser: `"https://Example.com"`
+  becomes `"https://example.com/"`.
+- A `date`, a `time` and a `UUID` need no help. Do not give a `time` an offset: the `time` codec
+  reads none.
+- An error in a nested value points at it: `/data/attributes/total/currency`.
+- A Millwork codec hydrates `null` to `undefined`.
+
+### Your own types
+
+Each type of `millwork_fastapi.types` is a `TypeAliasType`. fastapi-jsonapi makes its own
+schemas from the annotation of each field, and keeps only the validators of an `Annotated`
+field. A plain alias such as `Annotated[Decimal, PlainSerializer(...)]` loses its serializer
+there, and the filters lose its validators. Make your own types the same way:
+
+```python
+from decimal import Decimal
+from typing import Annotated
+
+from pydantic import AfterValidator
+from typing_extensions import TypeAliasType
+
+Percent = TypeAliasType("Percent", Annotated[Decimal, AfterValidator(in_range)])
+```
+
+### Columns
+
+- PostgreSQL: `Numeric()` with no precision keeps each digit and the scale. `Numeric(12, 4)`
+  gives `0.1000` for `0.10`: the wire then has 4 digits after the point.
+- SQLite has no decimal type. SQLAlchemy's `Numeric` is a float there, and loses digits.
+  `example/app.py` keeps a decimal as text on SQLite (`DecimalText`). The text is exact, but a
+  sort or a `gt` filter compares the text, not the numbers.
+- `DateTime(timezone=True)` keeps the instant on PostgreSQL. SQLite keeps no offset:
+  `UtcDateTime` writes UTC to it, and reads it as UTC.
+
+### Generate the WarpDrive schema
+
+`millwork-codegen` does not read the OpenAPI document of the app yet (see "Limits"). Write a
+JSON:API contract of the attributes by hand, such as `example/invoices.jsonapi.yaml`:
+
+```yaml
+# components.schemas
+Money: # only `amount` and `currency`: the money codec. A string amount is the decimal wire.
+  type: object
+  required: [amount, currency]
+  properties:
+    amount: { type: string, format: decimal }
+    currency: { type: string }
+LatLng:
+  type: object
+  x-millwork: codec:latlng
+  required: [lat, lng]
+  properties:
+    lat: { type: number, minimum: -90, maximum: 90 }
+    lng: { type: number, minimum: -180, maximum: 180 }
+
+# The attributes of InvoiceResource
+total: { $ref: '#/components/schemas/Money' }
+rate: { type: string, format: decimal }
+due: { type: string, format: date }
+issued: { type: string, format: date-time }
+cutoff: { type: [string, 'null'], format: time }
+reference: { type: string, format: uuid }
+origin: { oneOf: [{ $ref: '#/components/schemas/LatLng' }, { type: 'null' }] }
+link: { type: [string, 'null'], format: uri }
+```
+
+With `dates: '@millwork-ts/temporal'` in `millwork.config.ts`, `npx millwork-codegen` writes
+the `InvoiceSchema` above. A test of `packages/codegen` checks it.
 
 ## A base query for each request
 
@@ -240,6 +397,7 @@ before `Fetch` can set the header. `packages/warp-drive/tests/fastapi/` has an e
 | `setup_errors`       | `setup_errors(app) -> None`: sends the errors of fastapi-jsonapi as JSON:API error documents.                                                          |
 | `JsonApiRoute`       | The route class of the JSON:API routes.                                                                                                                |
 | `JSONAPI_MEDIA_TYPE` | `"application/vnd.api+json"`.                                                                                                                          |
+| `types`              | The module `millwork_fastapi.types`: `DecimalString`, `UtcDateTime`, `Money`, `LatLng`, `UrlString` and `plain_decimal`. See "Values".                 |
 | From fastapi-jsonapi | `BaseModel`, `RelationshipInfo`, `ClientCanSetId`, `Operation`, `OperationConfig`, `HTTPException`, `BadRequest`, `Forbidden`.                         |
 
 ## Limits
@@ -249,6 +407,9 @@ before `Fetch` can set the header. `packages/warp-drive/tests/fastapi/` has an e
 - A client id on a resource whose schema has no `ClientCanSetId` is ignored. JSON:API says 403.
 - The routes of the atomic operations extension are not `JsonApiRoute` routes.
 - An error in the value of a query parameter (such as `page[size]=many`) is a 422, not a 400.
+- On SQLite, a decimal kept as text sorts and compares as text (see "Values").
+- `millwork-codegen` cannot read `app.openapi()`. The first error is the `oneOf` of the atomic
+  operations, which has no discriminator.
 
 ## Develop
 
