@@ -98,6 +98,7 @@ jobs:
             '@warp-drive/core': $version
             '@warp-drive/json-api': $version
             '@warp-drive/legacy': $version
+            '@warp-drive/utilities': $version
           YAML
           pnpm install --no-frozen-lockfile
       - run: pnpm build
@@ -123,6 +124,7 @@ jobs:
             '@warp-drive/core': 5.8.0
             '@warp-drive/json-api': 5.8.0
             '@warp-drive/legacy': 5.8.0
+            '@warp-drive/utilities': 5.8.0
             'temporal-polyfill': 1.0.1
             'luxon': 3.0.0
             'date-fns': 4.0.0
@@ -145,3 +147,36 @@ jobs:
           pnpm install --no-frozen-lockfile
       - run: pnpm build
       - run: pnpm test
+
+  python:
+    # python/millwork-fastapi (scripts/python-check.sh). `locked` runs ruff, mypy and pytest on
+    # uv.lock; `lowest` and `newest` run pytest on the lowest and the newest versions that
+    # pyproject.toml permits, on the lowest and the newest Python. Each lane runs the tests on
+    # SQLite and on PostgreSQL, then WarpDrive against the example app (pnpm test:fastapi).
+    name: python (${{ matrix.lane }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [locked, lowest, newest]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      MILLWORK_TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+      - run: pnpm install --frozen-lockfile
+      - run: sh scripts/python-check.sh ${{ matrix.lane }}
