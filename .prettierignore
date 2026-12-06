@@ -12,6 +12,7 @@ docs/adr/
 docs/prd/
 docs/index.html
 docs/tree.json
+docs/links.json
 .skillsaw/
 # The Workbench release kit: a copy, locked by scripts/release-kit/lock.json, and the
 # workflow that it writes from release-kit.json (node scripts/release-kit/release-kit.mjs).
