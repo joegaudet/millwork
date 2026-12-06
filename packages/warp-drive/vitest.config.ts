@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { transform } from 'esbuild'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 import { coreSourceAlias } from '../core/tests/vitest-alias.js'
 
@@ -57,5 +57,10 @@ export default defineConfig({
       '@embroider/macros': fileURLToPath(new URL('tests/embroider-macros.ts', import.meta.url)),
     },
   },
-  test: { server: { deps: { inline: [/@warp-drive/, /ember-source/] } } },
+  test: {
+    // The FastAPI integration test needs Python and uv: `pnpm test:fastapi` runs it with
+    // tests/fastapi/vitest.config.ts.
+    exclude: [...configDefaults.exclude, 'tests/fastapi/**'],
+    server: { deps: { inline: [/@warp-drive/, /ember-source/] } },
+  },
 })

@@ -45,7 +45,8 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsup",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:fastapi": "vitest run --config tests/fastapi/vitest.config.ts"
   },
   "peerDependencies": {
     "@millwork-ts/core": "workspace:^",
@@ -60,6 +61,7 @@
     "@warp-drive/core": "^5.9.1",
     "@warp-drive/json-api": "^5.9.1",
     "@warp-drive/legacy": "^5.9.1",
+    "@warp-drive/utilities": "^5.9.1",
     "ember-source": "^6.12.1"
   },
   "engines": {
