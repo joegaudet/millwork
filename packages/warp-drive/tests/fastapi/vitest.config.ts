@@ -9,6 +9,16 @@ import base from '../../vitest.config.js'
 export default defineConfig({
   ...base,
   root: fileURLToPath(new URL('../..', import.meta.url)),
+  resolve: {
+    ...base.resolve,
+    alias: {
+      ...base.resolve?.alias,
+      // The source, the same as core: the CI job of this test does not run `pnpm build`.
+      '@millwork-ts/temporal': fileURLToPath(
+        new URL('../../../temporal/src/index.ts', import.meta.url),
+      ),
+    },
+  },
   test: {
     ...base.test,
     include: ['tests/fastapi/**/*.test.ts'],
