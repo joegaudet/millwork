@@ -52,26 +52,27 @@ npx millwork-codegen --check  # in CI: fail when a file differs from the contrac
 
 ## Packages
 
-| Package                                          | Peer library                             | Codecs                                                                        |
-| ------------------------------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------- |
-| [`@millwork-ts/core`](packages/core)             | none                                     | `money`, `decimal`, `latlng`, `url`, `uuid` and more; shapes and values       |
-| [`@millwork-ts/warp-drive`](packages/warp-drive) | `@warp-drive/core` 5.8 or later          | Transformations, schema fields, `checkout`, `@attr` transforms                |
-| [`@millwork-ts/codegen`](packages/codegen)       | none (a dev tool)                        | the `millwork-codegen` CLI: contract to code                                  |
-| [`@millwork-ts/contract`](packages/contract)     | none                                     | run-time helpers for generated code                                           |
-| [`@millwork-ts/temporal`](packages/temporal)     | `temporal-polyfill` (optional)           | `date`, `time`, `datetime`, `zoned-datetime`, `duration`, `interval` and more |
-| [`@millwork-ts/luxon`](packages/luxon)           | `luxon`                                  | the same date codecs                                                          |
-| [`@millwork-ts/date-fns`](packages/date-fns)     | `date-fns`, `@date-fns/tz`               | `date`, `datetime`, `epoch`, `duration`, `interval`, `zoned-datetime`         |
-| [`@millwork-ts/dayjs`](packages/dayjs)           | `dayjs`                                  | the date codecs, except `interval`                                            |
-| [`@millwork-ts/dinero`](packages/dinero)         | `dinero.js` v2                           | `dinero`                                                                      |
-| [`@millwork-ts/decimal`](packages/decimal)       | `decimal.js`, `big.js` or `bignumber.js` | `decimalCodec(lib)`                                                           |
-| [`@millwork-ts/phone`](packages/phone)           | `libphonenumber-js`                      | `phone`                                                                       |
-| [`@millwork-ts/color`](packages/color)           | `culori`                                 | `color`                                                                       |
-| [`@millwork-ts/quantity`](packages/quantity)     | `js-quantities`                          | `quantity`                                                                    |
-| [`@millwork-ts/semver`](packages/semver)         | `semver`                                 | `semver`                                                                      |
-| [`@millwork-ts/ip`](packages/ip)                 | `ipaddr.js`                              | `ip`, `cidr`                                                                  |
-| [`@millwork-ts/rrule`](packages/rrule)           | `rrule`                                  | `rrule`                                                                       |
-| [`@millwork-ts/cron`](packages/cron)             | `croner`                                 | `cron`                                                                        |
-| [`@millwork-ts/geo`](packages/geo)               | `ngeohash`, and a WKT library            | `wkt`, `geohash`                                                              |
+| Package                                                | Peer library                             | Codecs                                                                        |
+| ------------------------------------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------- |
+| [`@millwork-ts/core`](packages/core)                   | none                                     | `money`, `decimal`, `latlng`, `url`, `uuid` and more; shapes and values       |
+| [`@millwork-ts/warp-drive`](packages/warp-drive)       | `@warp-drive/core` 5.8 or later          | Transformations, schema fields, `checkout`, `@attr` transforms                |
+| [`@millwork-ts/codegen`](packages/codegen)             | none (a dev tool)                        | the `millwork-codegen` CLI: contract to code                                  |
+| [`@millwork-ts/contract`](packages/contract)           | none                                     | run-time helpers for generated code                                           |
+| [`@millwork-ts/temporal`](packages/temporal)           | `temporal-polyfill` (optional)           | `date`, `time`, `datetime`, `zoned-datetime`, `duration`, `interval` and more |
+| [`@millwork-ts/luxon`](packages/luxon)                 | `luxon`                                  | the same date codecs                                                          |
+| [`@millwork-ts/date-fns`](packages/date-fns)           | `date-fns`, `@date-fns/tz`               | `date`, `datetime`, `epoch`, `duration`, `interval`, `zoned-datetime`         |
+| [`@millwork-ts/dayjs`](packages/dayjs)                 | `dayjs`                                  | the date codecs, except `interval`                                            |
+| [`@millwork-ts/dinero`](packages/dinero)               | `dinero.js` v2                           | `dinero`                                                                      |
+| [`@millwork-ts/decimal`](packages/decimal)             | `decimal.js`, `big.js` or `bignumber.js` | `decimalCodec(lib)`                                                           |
+| [`@millwork-ts/phone`](packages/phone)                 | `libphonenumber-js`                      | `phone`                                                                       |
+| [`@millwork-ts/color`](packages/color)                 | `culori`                                 | `color`                                                                       |
+| [`@millwork-ts/quantity`](packages/quantity)           | `js-quantities`                          | `quantity`                                                                    |
+| [`@millwork-ts/semver`](packages/semver)               | `semver`                                 | `semver`                                                                      |
+| [`@millwork-ts/ip`](packages/ip)                       | `ipaddr.js`                              | `ip`, `cidr`                                                                  |
+| [`@millwork-ts/rrule`](packages/rrule)                 | `rrule`                                  | `rrule`                                                                       |
+| [`@millwork-ts/cron`](packages/cron)                   | `croner`                                 | `cron`                                                                        |
+| [`@millwork-ts/geo`](packages/geo)                     | `ngeohash`, and a WKT library            | `wkt`, `geohash`                                                              |
+| [`millwork-fastapi`](python/millwork-fastapi) (Python) | `fastapi-jsonapi` 3.0                    | a FastAPI JSON:API server for WarpDrive                                       |
 
 Millwork is part of the [Ember Workbench](https://joegaudet.com/ember-workbench/). For closed
 lists of strings, such as an order status, use [real-enums](https://joegaudet.com/real-enums/).

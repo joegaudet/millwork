@@ -14,6 +14,9 @@ library. The packages are `@millwork-ts/temporal`, `@millwork-ts/luxon`,
 To generate the code from an API contract (OpenAPI, JSON:API or GraphQL), use
 `@millwork-ts/codegen` (the `millwork-codegen` CLI) and `@millwork-ts/contract`.
 
+For a Python server, `millwork-fastapi` (python/millwork-fastapi) serves JSON:API for WarpDrive
+from FastAPI, on fastapi-jsonapi 3.0. Import `millwork_fastapi` before `fastapi_jsonapi`.
+
 Guide: https://joegaudet.com/millwork/guide/
 Codegen guide: https://joegaudet.com/millwork/codegen/
 API reference: https://joegaudet.com/millwork/api/

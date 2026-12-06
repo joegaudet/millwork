@@ -18,6 +18,9 @@ pnpm typecheck
 pnpm test
 ```
 
+A change in `python/` also needs `pnpm python:check`. It needs [uv](https://docs.astral.sh/uv/).
+See `python/millwork-fastapi/README.md`.
+
 Adapter packages import the **built** output of `@millwork-ts/core` for `tsc` and for the
 example app. Run `pnpm build` after a change to core, before you type-check them.
 

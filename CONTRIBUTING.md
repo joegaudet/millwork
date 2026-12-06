@@ -2,20 +2,25 @@
 
 ## Layout
 
-| Path                  | Contents                                                                                             |
-| --------------------- | ---------------------------------------------------------------------------------------------------- |
-| `packages/core`       | `@millwork-ts/core`: the codec contract, shapes, values and the codecs that need no peer library     |
-| `packages/warp-drive` | `@millwork-ts/warp-drive`: Transformations, `@attr` transforms and nested fields for WarpDrive       |
-| `packages/<library>`  | `@millwork-ts/<library>`: the codecs for one peer library                                            |
-| `docs/site/`          | The website (see "The website")                                                                      |
-| `docs/prd/`           | The plan and the milestones, as a skillsaw PRD page                                                  |
-| `docs/adr/`           | Architecture decision records, as skillsaw ADR pages                                                 |
-| `docs/index.html`     | The knowledge base of the plan and the ADRs (`docs/tree.json`; see CLAUDE.md, "Plans and decisions") |
+| Path                      | Contents                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `packages/core`           | `@millwork-ts/core`: the codec contract, shapes, values and the codecs that need no peer library     |
+| `packages/warp-drive`     | `@millwork-ts/warp-drive`: Transformations, `@attr` transforms and nested fields for WarpDrive       |
+| `packages/<library>`      | `@millwork-ts/<library>`: the codecs for one peer library                                            |
+| `python/millwork-fastapi` | `millwork-fastapi` (Python): JSON:API for WarpDrive from FastAPI, on fastapi-jsonapi                 |
+| `docs/site/`              | The website (see "The website")                                                                      |
+| `docs/prd/`               | The plan and the milestones, as a skillsaw PRD page                                                  |
+| `docs/adr/`               | Architecture decision records, as skillsaw ADR pages                                                 |
+| `docs/index.html`         | The knowledge base of the plan and the ADRs (`docs/tree.json`; see CLAUDE.md, "Plans and decisions") |
 
 ## The gate
 
 See [CLAUDE.md](CLAUDE.md), section "The gate". CI runs the same commands on Node 22 and 24, and
 runs the unit tests again with the lowest supported WarpDrive (5.8.0).
+
+The `python` CI job runs `scripts/python-check.sh` in three lanes: `locked` (uv.lock), `lowest`
+and `newest`. Each lane runs the Python tests on SQLite and PostgreSQL, then WarpDrive against
+the example app of `python/millwork-fastapi` (`pnpm test:fastapi`).
 
 ## The website
 
