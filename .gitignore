@@ -9,3 +9,13 @@ playwright-report/
 docs/api/
 docs/api-md/
 _site/
+# Python (python/*)
+.venv/
+.venv-*/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+uv.lock.saved
+python/*/example.db
