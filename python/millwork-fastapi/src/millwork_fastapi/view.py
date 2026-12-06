@@ -1,4 +1,5 @@
-"""The base view: pagination links, ``meta.total`` and checked sparse fieldsets."""
+"""The base view: attributes in JSON mode, pagination links, ``meta.total`` and checked sparse
+fieldsets."""
 
 from __future__ import annotations
 
@@ -6,6 +7,7 @@ from collections.abc import Container
 from typing import Any
 
 from fastapi import Request
+from fastapi_jsonapi.data_typing import TypeSchema
 from fastapi_jsonapi.exceptions import BadRequest, InvalidField
 from fastapi_jsonapi.misc.sqla.generics.base import ViewBaseGeneric
 from fastapi_jsonapi.querystring import QueryStringManager
@@ -55,7 +57,8 @@ class View(ViewBaseGeneric):
     """The base view for a JSON:API resource. Subclass it, and give the data layer its
     arguments with ``operation_dependencies``.
 
-    It uses ``DataLayer``. A list response also has:
+    It uses ``DataLayer``. Each attribute is in the JSON mode of Pydantic: a ``Decimal`` is a
+    string, not a float (see ``_prepare_item_data``). A list response also has:
 
     - ``links``: ``self``, ``first``, ``prev``, ``next`` and ``last``. Each link keeps the other
       query parameters of the request. ``prev`` and ``next`` are ``null`` at the ends.
@@ -70,6 +73,37 @@ class View(ViewBaseGeneric):
     def __init__(self, *, request: Request, **kwargs: Any) -> None:
         super().__init__(request=request, **kwargs)
         self.query_params = QueryString(request=request)
+
+    @classmethod
+    def _prepare_item_data(
+        cls,
+        db_item: Any,
+        resource_type: str,
+        include_fields: dict[str, dict[str, type[TypeSchema]]] | None = None,
+    ) -> dict[str, Any]:
+        """The resource object of ``db_item``, with each attribute in the JSON mode of Pydantic.
+
+        fastapi-jsonapi dumps the attributes in Python mode, and FastAPI's ``jsonable_encoder``
+        then writes a ``Decimal`` as a float: ``Decimal("0.10")`` became ``0.1``, and a long
+        decimal lost digits. In JSON mode Pydantic writes it as the string ``"0.10"``, and the
+        serializer of a field (such as ``DecimalString``) runs. The detail, the list, the
+        included resources and the sparse fieldsets all come here.
+        """
+        field_schemas = (include_fields or {}).get(resource_type)
+        if not field_schemas:
+            # The same as fastapi-jsonapi, with mode="json".
+            attributes: Any = schemas_storage.get_attrs_schema(resource_type, operation_type="get")
+            data_schema: Any = schemas_storage.get_data_schema(resource_type, operation_type="get")
+            data = data_schema(id=f"{db_item.id}", attributes=attributes.model_validate(db_item))
+            item: dict[str, Any] = data.model_dump(mode="json")
+            return item
+        # Sparse fieldsets: fastapi-jsonapi gives the validated Python value of each field.
+        item = super()._prepare_item_data(db_item, resource_type, include_fields)
+        item["attributes"] = {
+            name: field_schemas[name].model_construct(**{name: value}).model_dump(mode="json")[name]
+            for name, value in item["attributes"].items()
+        }
+        return item
 
     def _build_detail_response(self, db_item: Any) -> dict[str, Any]:
         response: dict[str, Any] = super()._build_detail_response(db_item)

@@ -130,6 +130,11 @@ UPSTREAM: dict[str, tuple[Callable[..., Any], str, str]] = {
         "f6853b988121a68b",
         "view.View._build_list_response",
     ),
+    "ViewBase._prepare_item_data": (
+        vars(ViewBase)["_prepare_item_data"].__func__,
+        "cd48bf28adfb7fd7",
+        "view.View._prepare_item_data: copies the first branch with mode='json'",
+    ),
 }
 
 
