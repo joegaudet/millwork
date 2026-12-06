@@ -1,6 +1,6 @@
 {
   "name": "@millwork-ts/date-fns",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Millwork codecs for date-fns: Date and TZDate.",
   "keywords": [
     "date-fns",

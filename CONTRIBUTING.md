@@ -85,4 +85,16 @@ python3 -m http.server 8766 --directory _site
 
 Add a changeset (`pnpm changeset`) to each PR that changes a published package. The release
 flow is the same as in real-enums: `release.yml` opens the version PR, and a `v*` tag
-publishes.
+publishes. It publishes each version that is not on npm through
+`scripts/release-kit/publish.mjs`, with OIDC trusted publishing and provenance. An optional `NPM_TOKEN` secret publishes a package that has no trust setting yet.
+
+`release.yml` and `scripts/release-kit/` come from the Ember Workbench release kit. Do not edit
+them. Change `release-kit.json`, then run `node scripts/release-kit/release-kit.mjs`. The test
+`scripts/release-kit.test.mjs` fails when they are not current. `scripts/release-kit/README.md`
+has the details.
+
+**A new package** cannot publish through OIDC until its name is on npm: npm sets a trusted
+publisher only for a name that exists. Before the version PR that adds the package merges, claim
+the name from your laptop with `node scripts/release-kit/claim.mjs <name> --yes`. It publishes a
+deprecated 0.0.0 stub with 2FA, and sets `joegaudet/millwork` / `release.yml` as the trusted
+publisher. The tag release then publishes the first real version through OIDC.
