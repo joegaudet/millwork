@@ -1,6 +1,7 @@
 // A Formwright form over a generated Millwork shape, checked by the generated validators.
 // The shapes, the enum and the validators come from `pnpm codegen` (api/shop.openapi.yaml).
 import Component from '@glimmer/component';
+import { Button } from '@ember-joinery/ember';
 import { Form } from '@ember-formwright/ember';
 import { NewOrder } from 'example-ember-app/generated/structures';
 import { registerContract } from 'example-ember-app/generated/register';
@@ -23,7 +24,7 @@ export default class NewOrderForm extends Component {
         <s.Field @for="city" @label="City" />
         <s.Field @for="zip" @label="ZIP" />
       </f.Form>
-      <button type="submit">Place order</button>
+      <Button type="submit">Place order</Button>
     </Form>
   </template>
 }
