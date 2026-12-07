@@ -14,5 +14,7 @@
       "vite/client",
       "@glint/ember-tsc/types"
     ]
-  }
+  },
+  "exclude": ["tests/harnesses"],
+  "references": [{ "path": "./tests/harnesses" }]
 }
