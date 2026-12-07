@@ -107,6 +107,11 @@
   .site-nav .wide-only {
     display: none;
   }
+
+  /* Room for the search button. */
+  .site-nav li {
+    padding-inline: 0.4rem;
+  }
 }
 
 .site-nav a {
