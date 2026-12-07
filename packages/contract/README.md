@@ -36,5 +36,5 @@ toJsonApi(entities, 'Order', { id: 1, number: 'A-1', customer: { id: 'c1', name:
 //   included: [{ type: 'customer', id: 'c1', attributes: { name: 'Ada' }, relationships: {} }] }
 ```
 
-See the [codegen guide](https://joegaudet.com/millwork/codegen/) and
-[ADR 0017](https://joegaudet.com/millwork/docs/adr/0017-normalizers/index.html).
+See the [codegen guide](https://ember-workbench.dev/millwork/codegen/) and
+[ADR 0017](https://ember-workbench.dev/millwork/docs/adr/0017-normalizers/index.html).

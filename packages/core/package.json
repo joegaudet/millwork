@@ -17,7 +17,7 @@
     "url": "git+https://github.com/joegaudet/millwork.git",
     "directory": "packages/core"
   },
-  "homepage": "https://joegaudet.com/millwork/",
+  "homepage": "https://ember-workbench.dev/millwork/",
   "bugs": "https://github.com/joegaudet/millwork/issues",
   "type": "module",
   "types": "./dist/index.d.ts",

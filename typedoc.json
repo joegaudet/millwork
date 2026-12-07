@@ -37,12 +37,12 @@
   ],
   "plugin": ["typedoc-plugin-markdown", "./scripts/typedoc-site.mjs"],
   "readme": "none",
-  "hostedBaseUrl": "https://joegaudet.com/millwork/api/",
+  "hostedBaseUrl": "https://ember-workbench.dev/millwork/api/",
   "customCss": "docs/api.css",
   "favicon": "docs/site/favicon.svg",
   "navigationLinks": {
-    "Home": "https://joegaudet.com/millwork/",
-    "Guide": "https://joegaudet.com/millwork/guide/",
+    "Home": "https://ember-workbench.dev/millwork/",
+    "Guide": "https://ember-workbench.dev/millwork/guide/",
     "GitHub": "https://github.com/joegaudet/millwork"
   },
   "excludeInternal": true,

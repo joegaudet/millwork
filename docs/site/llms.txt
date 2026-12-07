@@ -14,10 +14,10 @@ library. The packages are `@millwork-ts/temporal`, `@millwork-ts/luxon`,
 To generate the code from an API contract (OpenAPI, JSON:API or GraphQL), use
 `@millwork-ts/codegen` (the `millwork-codegen` CLI) and `@millwork-ts/contract`.
 
-Guide: https://joegaudet.com/millwork/guide/
-Codegen guide: https://joegaudet.com/millwork/codegen/
-API reference: https://joegaudet.com/millwork/api/
-Full API as text: https://joegaudet.com/millwork/api/llms-full.txt
+Guide: https://ember-workbench.dev/millwork/guide/
+Codegen guide: https://ember-workbench.dev/millwork/codegen/
+API reference: https://ember-workbench.dev/millwork/api/
+Full API as text: https://ember-workbench.dev/millwork/api/llms-full.txt
 
 ## Rules for writing code with Millwork
 
@@ -65,7 +65,7 @@ Full API as text: https://joegaudet.com/millwork/api/llms-full.txt
     `@field(undefined, { rules: { minLength: 1, pattern: '^[0-9]{5}$' } })`.
 14. Never read a date-only string with `new Date('2026-12-01')`. Use a date codec.
 15. For a closed list of strings, such as an order status, use real-enums
-    (https://joegaudet.com/real-enums/), not a Millwork codec.
+    (https://ember-workbench.dev/real-enums/), not a Millwork codec.
 16. When the app has an API contract, generate the code with `millwork-codegen` and a
     `millwork.config.ts` (`defineConfig` from `@millwork-ts/codegen`). Never edit the files in
     the output directory. Change the contract, the config (`classify`, `codecs`, `scalars`,
