@@ -6,12 +6,12 @@ One OpenAPI 3.0 or 3.1, JSON:API or GraphQL contract gives:
 
 - **WarpDrive** resource schemas and record types (SchemaRecord, or legacy mode).
 - **Millwork** shape and value classes, with the contract rules.
-- **[real-enums](https://joegaudet.com/real-enums/)** classes.
-- **[Formwright](https://joegaudet.com/ember-formwright/)** validators (Standard Schema).
-- **[harnessed](https://joegaudet.com/harnessed/)** factories, mock state and API harnesses.
+- **[real-enums](https://ember-workbench.dev/real-enums/)** classes.
+- **[Formwright](https://ember-workbench.dev/ember-formwright/)** validators (Standard Schema).
+- **[harnessed](https://ember-workbench.dev/harnessed/)** factories, mock state and API harnesses.
 - Request builders, and for REST and GraphQL a handler that turns each response into JSON:API.
 
-**Guide:** [joegaudet.com/millwork/codegen](https://joegaudet.com/millwork/codegen/)
+**Guide:** [ember-workbench.dev/millwork/codegen](https://ember-workbench.dev/millwork/codegen/)
 
 ## Install
 
@@ -74,4 +74,4 @@ An object becomes an entity, a shape or a value, in this order:
 3. Value: each property is `readOnly`.
 4. Shape: every other object.
 
-See [ADR 0015](https://joegaudet.com/millwork/docs/adr/0015-codegen-classification/index.html).
+See [ADR 0015](https://ember-workbench.dev/millwork/docs/adr/0015-codegen-classification/index.html).
