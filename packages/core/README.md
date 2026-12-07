@@ -3,8 +3,8 @@
 Codecs, shapes and values: turn wire data into real objects and back. Core has no framework
 and no peer dependency.
 
-**Docs:** [joegaudet.com/millwork](https://joegaudet.com/millwork/) ·
-[Guide](https://joegaudet.com/millwork/guide/) · [API](https://joegaudet.com/millwork/api/)
+**Docs:** [ember-workbench.dev/millwork](https://ember-workbench.dev/millwork/) ·
+[Guide](https://ember-workbench.dev/millwork/guide/) · [API](https://ember-workbench.dev/millwork/api/)
 
 ## Install
 
@@ -51,7 +51,7 @@ Core has no date type. Use one of the date packages: `@millwork-ts/temporal`,
 `@millwork-ts/luxon`, `@millwork-ts/date-fns` or `@millwork-ts/dayjs`.
 
 The wire forms and options of each codec are in the
-[guide](https://joegaudet.com/millwork/guide/#core-codecs).
+[guide](https://ember-workbench.dev/millwork/guide/#core-codecs).
 
 ### URLs
 
