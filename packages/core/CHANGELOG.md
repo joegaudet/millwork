@@ -1,5 +1,11 @@
 # @millwork-ts/core
 
+## 1.2.0
+
+### Patch Changes
+
+- 2910f7b: The homepage and the docs links are now on https://ember-workbench.dev/.
+
 ## 1.1.1
 
 ### Patch Changes
