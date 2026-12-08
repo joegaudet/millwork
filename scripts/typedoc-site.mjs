@@ -1,4 +1,4 @@
-// TypeDoc plugin for the API reference at joegaudet.com/millwork/api/:
+// TypeDoc plugin for the API reference at ember-workbench.dev/millwork/api/:
 //
 // - Each page gets the link-preview card and the JSON-LD of the marketing site. TypeDoc has no
 //   option for them. TypeDoc writes the canonical link and the sitemap from hostedBaseUrl.
@@ -7,7 +7,7 @@
 //   those methods also hold links that TypeDoc cannot resolve.
 import { Converter, JSX, ReflectionKind } from 'typedoc'
 
-const SITE = 'https://joegaudet.com/millwork/'
+const SITE = 'https://ember-workbench.dev/millwork/'
 const CARD = `${SITE}social-card.png`
 
 const fromStdLib = reflection =>

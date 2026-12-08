@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 
 const root = new URL('../', import.meta.url)
 const read = path => readFileSync(new URL(path, root), 'utf8')
-const site = 'https://joegaudet.com/millwork/'
+const site = 'https://ember-workbench.dev/millwork/'
 const base = `${site}api/`
 
 const packages = [
@@ -95,7 +95,7 @@ describe('the API reference', () => {
     assert.match(page, new RegExp(`<link rel="canonical" href="${base}"`))
     assert.match(
       page,
-      /<meta property="og:image" content="https:\/\/joegaudet.com\/millwork\/social-card.png"/,
+      /<meta property="og:image" content="https:\/\/ember-workbench.dev\/millwork\/social-card.png"/,
     )
     assert.match(page, /<meta name="twitter:card" content="summary_large_image"/)
     const ld = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(page)[1])
