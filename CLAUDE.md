@@ -41,7 +41,7 @@ core's source, and one module copy keeps `onInvalid` the same for the helper and
 ## Plans and decisions
 
 The plan and the ADRs are skillsaw pages: one HTML file for each, and the HTML is the source.
-They are on the site at https://joegaudet.com/millwork/docs/index.html. Do not write a new
+They are on the site at https://ember-workbench.dev/millwork/docs/index.html. Do not write a new
 plan or ADR in Markdown.
 
 - A new decision: `npx @skillsaw/cli adr new <slug> --title "<Decision>" --owner "<Deciders>" --prd docs/prd/2026-12-01-millwork-plan`.

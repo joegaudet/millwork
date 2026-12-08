@@ -19,7 +19,7 @@ runs the unit tests again with the lowest supported WarpDrive (5.8.0).
 
 ## The website
 
-[joegaudet.com/millwork](https://joegaudet.com/millwork/) comes from `docs/site/`. The pages are
+[ember-workbench.dev/millwork](https://ember-workbench.dev/millwork/) comes from `docs/site/`. The pages are
 hand-written HTML on Pico.css, with one shared `site.css`. There is no build step.
 
 - `index.html` is the landing page.
@@ -31,7 +31,7 @@ hand-written HTML on Pico.css, with one shared `site.css`. There is no build ste
 
 `.github/workflows/pages.yml` deploys the site on each push to `main` that changes `docs/site/`
 or the skillsaw pages. It copies `docs/adr/`, `docs/prd/` and `docs/index.html` to `docs/` of
-the site, so the knowledge base is at https://joegaudet.com/millwork/docs/index.html.
+the site, so the knowledge base is at https://ember-workbench.dev/millwork/docs/index.html.
 
 No tool makes the site from the code. So **a PR that changes something that the site shows
 also changes the site**:
