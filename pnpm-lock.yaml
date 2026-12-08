@@ -464,6 +464,8 @@ importers:
         specifier: ^7.8.6
         version: 7.8.6
 
+  packages/skills: {}
+
   packages/temporal:
     devDependencies:
       '@millwork-ts/core':
