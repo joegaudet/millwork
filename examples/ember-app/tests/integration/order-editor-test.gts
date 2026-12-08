@@ -1,6 +1,7 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
-import { click, findAll, render, settled } from '@ember/test-helpers';
+import { render, settled } from '@ember/test-helpers';
+import { ember } from '@harnessed-ts/ember';
 import { Money } from '@millwork-ts/core';
 import { Bank, Card } from 'example-ember-app/shapes';
 import { checkout } from '@millwork-ts/warp-drive';
@@ -10,6 +11,14 @@ import OrderEditor from 'example-ember-app/components/order-editor';
 import { INVOICE, ORDER } from 'example-ember-app/data';
 import type { Invoice, Order } from 'example-ember-app/schemas';
 import type Store from 'example-ember-app/services/store';
+import {
+  InvoiceHarness,
+  ItemHarness,
+  KeptAddressHarness,
+  OrderEditorHarness,
+  PaymentHarness,
+  RemoteInvoiceHarness,
+} from 'example-ember-app/tests/harnesses/order';
 
 const paymentText = (payment: Card | Bank | undefined) =>
   payment instanceof Card ? payment.last4 : payment?.iban;
@@ -21,65 +30,71 @@ module('Integration | reactivity of shapes and values', function (hooks) {
     return owner.lookup('service:store') as Store;
   }
 
-  test('the template reads a value and a shape from the record', async function (assert) {
+  test('the template reads a value and a shape from the record', async function () {
     const order = store(this.owner).push<Order>(ORDER);
     await render(<template><OrderEditor @order={{order}} /></template>);
-    assert.dom('[data-test-total]').hasText('19.99');
-    assert.dom('[data-test-city]').hasText('Toronto');
-    assert.dom('[data-test-address]').hasText('Toronto M5V');
-    assert.dom('[data-test-dirty]').hasText('- -');
+    const editor = new OrderEditorHarness(ember());
+    await editor.total().should.equal('19.99');
+    await editor.city().should.equal('Toronto');
+    await editor.address().should.equal('Toronto M5V');
+    await editor.changed().should.equal('- -');
   });
 
-  test('a value write (record.total) updates the DOM', async function (assert) {
+  test('a value write (record.total) updates the DOM', async function () {
     const order = store(this.owner).push<Order>(ORDER);
     await render(<template><OrderEditor @order={{order}} /></template>);
-    await click('[data-test-raise]');
-    assert.dom('[data-test-total]').hasText('42.00');
-    assert.dom('[data-test-dirty]').hasText('- record');
+    const editor = new OrderEditorHarness(ember());
+    await editor.raiseTotal();
+    await editor.total().should.equal('42.00');
+    await editor.changed().should.equal('- record');
   });
 
-  test('a shape write updates the DOM, also in a child component that gets the shape', async function (assert) {
+  test('a shape write updates the DOM, also in a child component that gets the shape', async function () {
     const order = store(this.owner).push<Order>(ORDER);
     await render(<template><OrderEditor @order={{order}} /></template>);
-    await click('[data-test-move]');
-    assert.dom('[data-test-city]').hasText('Ottawa');
-    assert.dom('[data-test-address]').hasText('Ottawa M5V');
-    assert.dom('[data-test-dirty]').hasText('address record');
+    const editor = new OrderEditorHarness(ember());
+    await editor.moveToOttawa();
+    await editor.city().should.equal('Ottawa');
+    await editor.address().should.equal('Ottawa M5V');
+    await editor.changed().should.equal('address record');
   });
 
-  test('a shape that a component keeps in a field renders again after a write', async function (assert) {
+  test('a shape that a component keeps in a field renders again after a write', async function () {
     const order = store(this.owner).push<Order>(ORDER);
     const address = order.shipTo;
     await render(<template><KeptAddress @address={{address}} /></template>);
-    assert.dom('[data-test-kept]').hasText('Toronto');
+    const kept = new KeptAddressHarness(ember());
+    await kept.text().should.equal('Toronto');
     address.city = 'Ottawa';
     await settled();
-    assert.dom('[data-test-kept]').hasText('Ottawa');
+    await kept.text().should.equal('Ottawa');
     order.rollbackAttributes();
     await settled();
-    assert.dom('[data-test-kept]').hasText('Toronto');
+    await kept.text().should.equal('Toronto');
   });
 
-  test('rollback of one path, and of the record, updates the DOM', async function (assert) {
+  test('rollback of one path, and of the record, updates the DOM', async function () {
     const order = store(this.owner).push<Order>(ORDER);
     await render(<template><OrderEditor @order={{order}} /></template>);
-    await click('[data-test-move]');
-    await click('[data-test-revert-city]');
-    assert.dom('[data-test-city]').hasText('Toronto');
-    assert.dom('[data-test-dirty]').hasText('- -');
+    const editor = new OrderEditorHarness(ember());
+    await editor.moveToOttawa();
+    await editor.revertCity();
+    await editor.city().should.equal('Toronto');
+    await editor.changed().should.equal('- -');
 
-    await click('[data-test-move]');
-    await click('[data-test-raise]');
-    await click('[data-test-revert-all]');
-    assert.dom('[data-test-total]').hasText('19.99');
-    assert.dom('[data-test-address]').hasText('Toronto M5V');
-    assert.dom('[data-test-dirty]').hasText('- -');
+    await editor.moveToOttawa();
+    await editor.raiseTotal();
+    await editor.revertAll();
+    await editor.total().should.equal('19.99');
+    await editor.address().should.equal('Toronto M5V');
+    await editor.changed().should.equal('- -');
   });
 
-  test('a push from the server updates the DOM', async function (assert) {
+  test('a push from the server updates the DOM', async function () {
     const s = store(this.owner);
     const order = s.push<Order>(ORDER);
     await render(<template><OrderEditor @order={{order}} /></template>);
+    const editor = new OrderEditorHarness(ember());
     s.push({
       data: {
         type: 'order',
@@ -91,11 +106,11 @@ module('Integration | reactivity of shapes and values', function (hooks) {
       },
     });
     await settled();
-    assert.dom('[data-test-total]').hasText('7.50');
-    assert.dom('[data-test-address]').hasText('Halifax B3H');
+    await editor.total().should.equal('7.50');
+    await editor.address().should.equal('Halifax B3H');
   });
 
-  test('Polaris: an edit on the checkout copy updates the DOM', async function (assert) {
+  test('Polaris: an edit on the checkout copy updates the DOM', async function () {
     const invoice = store(this.owner).push<Invoice>(INVOICE);
     const editable = await checkout(invoice);
     await render(
@@ -104,34 +119,35 @@ module('Integration | reactivity of shapes and values', function (hooks) {
         <p data-test-remote><AddressLine @address={{invoice.billTo}} /></p>
       </template>,
     );
-    assert.dom('[data-test-invoice]').hasText('CAD Montreal H2X');
+    await new InvoiceHarness(ember()).text().should.equal('CAD Montreal H2X');
     editable.billTo.city = 'Quebec';
     editable.total = Money.fromDecimal('5.00', 'EUR');
     await settled();
-    assert.dom('[data-test-invoice]').hasText('EUR Quebec H2X');
-    assert.dom('[data-test-remote]').hasText('Montreal H2X', 'the immutable record keeps the remote state');
+    await new InvoiceHarness(ember()).text().should.equal('EUR Quebec H2X');
+    // The immutable record keeps the remote state.
+    await new RemoteInvoiceHarness(ember()).text().should.equal('Montreal H2X');
     editable.billTo.rollback();
     await settled();
-    assert.dom('[data-test-invoice]').hasText('EUR Montreal H2X');
+    await new InvoiceHarness(ember()).text().should.equal('EUR Montreal H2X');
   });
 
-  test('a shape array renders again after add, remove, a member edit and rollback', async function (assert) {
+  test('a shape array renders again after add, remove, a member edit and rollback', async function () {
     const order = store(this.owner).push<Order>(ORDER);
     await render(
       <template>
         <ul>{{#each order.items as |item|}}<li data-test-item>{{item.sku}}{{item.qty}}</li>{{/each}}</ul>
       </template>,
     );
-    const items = () => findAll('[data-test-item]').map((li) => li.textContent);
-    assert.deepEqual(items(), ['a1', 'b2']);
+    const items = () => new ItemHarness(ember()).map((item) => item.text());
+    await items().should.eql(['a1', 'b2']);
     order.items.add({ sku: 'c', qty: 3 });
     order.items.remove('a');
     order.items[0]!.qty = 5;
     await settled();
-    assert.deepEqual(items(), ['b5', 'c3']);
+    await items().should.eql(['b5', 'c3']);
     order.items.rollback();
     await settled();
-    assert.deepEqual(items(), ['a1', 'b2']);
+    await items().should.eql(['a1', 'b2']);
   });
 
   test('a whole-object write to a polymorphic shape renders the new class', async function (assert) {
@@ -141,10 +157,11 @@ module('Integration | reactivity of shapes and values', function (hooks) {
         <p data-test-payment>{{paymentText order.payment}}</p>
       </template>,
     );
-    assert.dom('[data-test-payment]').hasText('4242');
+    const payment = new PaymentHarness(ember());
+    await payment.text().should.equal('4242');
     order.payment = new Bank({ iban: 'DE89' });
     await settled();
-    assert.dom('[data-test-payment]').hasText('DE89');
+    await payment.text().should.equal('DE89');
     assert.true(order.hasDirtyAttributes);
   });
 
