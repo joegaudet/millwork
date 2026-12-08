@@ -4,6 +4,8 @@ pnpm-lock.yaml
 coverage/
 .claude/
 examples/*/package-lock.json
+# The declarations that `ember-tsc --build` writes for the example harnesses.
+examples/*/tmp/
 # The Workbench footer kit and its written copies (workbench-footer.json). Do not format them.
 scripts/workbench-footer/
 docs/site/workbench-footer.css
