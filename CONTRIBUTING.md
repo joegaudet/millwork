@@ -20,7 +20,8 @@ runs the unit tests again with the lowest supported WarpDrive (5.8.0).
 ## The website
 
 [ember-workbench.dev/millwork](https://ember-workbench.dev/millwork/) comes from `docs/site/`. The pages are
-hand-written HTML on Pico.css, with one shared `site.css`. There is no build step.
+hand-written HTML on Pico.css, with one shared `site.css`. The only build step is the search
+index (see below).
 
 - `index.html` is the landing page.
 - `guide/index.html` is the guide.
@@ -28,6 +29,9 @@ hand-written HTML on Pico.css, with one shared `site.css`. There is no build ste
 - The footer of each page is the Ember Workbench footer. Do not edit it by hand. Change
   `workbench-footer.json`, then run `node scripts/workbench-footer/footer.mjs`. `pnpm test` fails
   when a footer is not current.
+- The search in the header is the Scribe command palette. The bundle is a copy in
+  `vendor/scribe-palette/`. `pages.yml` runs `node scripts/scribe-palette/index.mjs`, which
+  writes `search-index.json`. `scripts/scribe-palette/README.md` tells how to update the bundle.
 
 `.github/workflows/pages.yml` deploys the site on each push to `main` that changes `docs/site/`
 or the skillsaw pages. It copies `docs/adr/`, `docs/prd/` and `docs/index.html` to `docs/` of
@@ -74,6 +78,7 @@ the package. A package with more than one entry point lists them in its own `typ
 To see the site on your computer:
 
 ```bash
+node scripts/scribe-palette/index.mjs  # the search index; else the search finds nothing
 python3 -m http.server 8766 --directory docs/site
 # With the API reference, the same as Pages deploys it:
 pnpm build && pnpm docs:api && rm -rf _site && cp -R docs/site _site && cp -R docs/api _site/api

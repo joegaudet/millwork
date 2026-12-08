@@ -9,3 +9,6 @@ playwright-report/
 docs/api/
 docs/api-md/
 _site/
+
+# The search index of the Scribe palette (scripts/scribe-palette/index.mjs).
+docs/site/search-index.json
