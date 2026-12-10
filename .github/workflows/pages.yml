@@ -55,6 +55,10 @@ jobs:
       - name: Use the latest release's sources
         run: |
           if tag=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null); then
+            # A checkout of the tag does not remove a file that came after it, and that file can
+            # import what the tag does not have. Remove those files first.
+            git diff --name-only --diff-filter=A -z "$tag" HEAD -- ':(glob)packages/*/src/**' |
+              xargs -0 rm -f
             git checkout "$tag" -- ':(glob)packages/*/src/**'
           else
             echo "No v* tag yet: the API reference comes from the current commit."
