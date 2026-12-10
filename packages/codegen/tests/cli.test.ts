@@ -65,4 +65,13 @@ describe('the CLI', () => {
     expect(await run([], { cwd: dir, ...sink })).toBe(1)
     expect(sink.err.join('\n')).toMatch(/no millwork\.config/)
   })
+
+  test('--help names each source kind, and says what --watch watches', async () => {
+    const sink = io()
+    expect(await run(['--help'], { cwd: tmpdir(), ...sink })).toBe(0)
+    const help = sink.out.join('\n')
+    expect(help).toContain('OpenAPI, JSON:API, GraphQL or JSON Schema')
+    expect(help).toContain('each file that a JSON Schema $ref names')
+    expect(help).toContain('$schema, $defs, definitions or properties (JSON Schema)')
+  })
 })

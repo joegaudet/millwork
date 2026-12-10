@@ -11,7 +11,7 @@ library. The packages are `@millwork-ts/temporal`, `@millwork-ts/luxon`,
 `@millwork-ts/phone`, `@millwork-ts/color`, `@millwork-ts/quantity`, `@millwork-ts/semver`,
 `@millwork-ts/ip`, `@millwork-ts/rrule`, `@millwork-ts/cron` and `@millwork-ts/geo`.
 
-To generate the code from an API contract (OpenAPI, JSON:API or GraphQL), use
+To generate the code from an API contract (OpenAPI, JSON:API, GraphQL or JSON Schema), use
 `@millwork-ts/codegen` (the `millwork-codegen` CLI) and `@millwork-ts/contract`.
 
 Guide: https://ember-workbench.dev/millwork/guide/
@@ -74,7 +74,9 @@ Full API as text: https://ember-workbench.dev/millwork/api/llms-full.txt
 
     Call `registerContract()` once. Spread its result into the store config. For REST and
     GraphQL, add the generated `contractRequests` to the store `handlers`. Use the generated
-    `requests` with `store.request`.
+    `requests` with `store.request`. A JSON Schema contract has no operations: it gives no
+    `requests` and no `contractRequests`, and an object is an entity only with
+    `x-millwork: entity` or `classify`.
 
 ## Example
 

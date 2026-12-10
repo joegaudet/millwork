@@ -28,13 +28,19 @@ const CONFIG_FILES = [
 ]
 
 const HELP = `millwork-codegen: generate WarpDrive, Millwork, Real Enums, Formwright and Harnessed code
-from an OpenAPI, JSON:API or GraphQL contract.
+from an OpenAPI, JSON:API, GraphQL or JSON Schema contract.
 
 Usage:
   millwork-codegen [--config <file>]           Write the files.
   millwork-codegen --check [--config <file>]   Fail when the files differ from the contract.
-  millwork-codegen --watch [--config <file>]   Write the files again when the contract changes.
-  millwork-codegen explain [--config <file>]   Show how each type was classified, and why.`
+  millwork-codegen --watch [--config <file>]   Write the files again when the contract, or
+                                               each file that a JSON Schema $ref names, changes.
+  millwork-codegen explain [--config <file>]   Show how each type was classified, and why.
+
+With no source.kind in the config, codegen reads the file and decides by its keys: openapi,
+__schema (GraphQL introspection), or $schema, $defs, definitions or properties (JSON Schema).
+JSON Schema can be 2020-12 or draft-07. Warnings go to stderr. A contract error gives exit
+code 1.`
 
 /** Reads the config: the `--config` file, or the first `millwork.config.*` in `cwd`. */
 export async function loadConfig(cwd: string, path?: string): Promise<Config> {
