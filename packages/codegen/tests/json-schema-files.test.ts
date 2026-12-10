@@ -246,9 +246,10 @@ describe('FR-10: warn on keywords that the IR cannot hold, and watch the file gr
         $defs: { Address: { properties: Record<string, unknown> } }
       }
       address.$defs.Address.properties['zip'] = { type: 'string' }
-      writeFileSync(join(dir, 'address.schema.json'), JSON.stringify(address))
       await vi.waitFor(
         () => {
+          // On macOS, fs.watch starts some ms after run() returns, so the test writes again until the watcher sees a write.
+          writeFileSync(join(dir, 'address.schema.json'), JSON.stringify(address))
           expect(existsSync(structures) && readFileSync(structures, 'utf8')).toContain('zip')
         },
         { timeout: 5000, interval: 50 },
