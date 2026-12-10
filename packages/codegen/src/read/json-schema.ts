@@ -1,10 +1,21 @@
 // The JSON Schema reader (2020-12 and draft-07). It writes the contract IR (ADR 0014) with the
-// shared schema walker. A JSON Schema has no operations.
+// shared schema walker. It loads the file graph before the walk. A JSON Schema has no operations.
 import is from '@sindresorhus/is'
 
 import { ContractError, type Contract } from '../ir.js'
 import { pascal } from '../names.js'
-import { localResolver, parseDocument, SchemaWalker, type Schema } from './schema.js'
+import { FileGraph, graphResolver, type ReadFile } from './file-graph.js'
+import { SchemaWalker, type Schema } from './schema.js'
+
+/** The options of `readJsonSchema`. */
+export interface JsonSchemaOptions {
+  /** Reads a file that a relative `$ref` names, by its path from the config directory. */
+  readonly read: ReadFile
+  /** The path of the root file from the config directory. The default is the file name. */
+  readonly path?: string
+  /** Gets each warning. */
+  readonly warn?: (message: string) => void
+}
 
 /** A JSON Schema dialect that the reader accepts. */
 export type Dialect = '2020-12' | 'draft-07'
@@ -52,15 +63,39 @@ function hasRootType(document: Schema): boolean {
   )
 }
 
-/** Reads a JSON Schema document. The result is not classified yet. */
-export function readJsonSchema(text: string, file: string): Contract {
-  const document = parseDocument(text, file)
+/** Loads the file graph of a JSON Schema: the root file and each file that it refs. */
+export function loadJsonSchemaGraph(
+  text: string,
+  file: string,
+  options: JsonSchemaOptions,
+): Promise<FileGraph> {
+  return FileGraph.load(text, options.path ?? file, options.read)
+}
+
+/**
+ * Reads a JSON Schema document and each file that a relative `$ref` names. The result is not
+ * classified yet.
+ */
+export async function readJsonSchema(
+  text: string,
+  file: string,
+  options: JsonSchemaOptions,
+): Promise<Contract> {
+  const graph = await loadJsonSchemaGraph(text, file, options)
+  const document = graph.documents.get(graph.root)!
   const dialect = dialectOf(document, file)
   const prefix = PREFIX[dialect]
-  const walker = new SchemaWalker(localResolver(document, file, prefix), {
+  // A file with no `$schema` has the dialect of the root file.
+  const prefixOf = (path: string): string => {
+    const other = graph.documents.get(path)
+    return other && !is.undefined(other['$schema']) ? PREFIX[dialectOf(other, path)] : prefix
+  }
+  const walker = new SchemaWalker(graphResolver(graph, prefixOf, rootName), {
     refSiblings: dialect !== 'draft-07',
     inferDiscriminator: true,
+    definitionNames: true,
   })
+  for (const message of graph.warnings()) options.warn?.(message)
   walker.readDefinitions()
   const name = rootName(document, file)
   if (hasRootType(document)) {

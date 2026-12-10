@@ -4,7 +4,13 @@
  * Most apps use the `millwork-codegen` CLI and a `millwork.config.ts` with `defineConfig`.
  */
 export { defineConfig, type Config, type Target } from './config.js'
-export { generate, readContract, sourceKind, type GenerateOptions } from './generate.js'
+export {
+  generate,
+  readContract,
+  sourceFiles,
+  sourceKind,
+  type GenerateOptions,
+} from './generate.js'
 export { loadConfig, run, type CliIo } from './cli.js'
 export {
   ContractError,

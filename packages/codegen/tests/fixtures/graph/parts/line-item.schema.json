@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LineItem",
+  "type": "object",
+  "required": ["sku", "qty"],
+  "properties": {
+    "sku": { "type": "string", "examples": ["SKU-1"] },
+    "qty": { "type": "integer", "minimum": 1 },
+    "shipTo": { "$ref": "../address.schema.json#/$defs/Address" }
+  }
+}

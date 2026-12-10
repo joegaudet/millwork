@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-millwork": "entity",
+  "type": "object",
+  "required": ["id", "shipTo"],
+  "properties": {
+    "id": { "type": "string" },
+    "shipTo": { "$ref": "./address.schema.json#/$defs/Address" },
+    "items": { "type": "array", "items": { "$ref": "parts/line-item.schema.json" } },
+    "billing": {
+      "type": "object",
+      "properties": { "vat": { "type": "string", "maxLength": 20 } },
+      "if": { "required": ["vat"] },
+      "then": { "properties": { "vat": { "minLength": 8 } } }
+    }
+  },
+  "$defs": {
+    "Country": { "type": "string", "enum": ["CA", "US"] }
+  }
+}

@@ -16,6 +16,7 @@ const CASES = [
   },
   { name: 'json-schema', file: 'order.schema.json' },
   { name: 'json-schema-draft07', file: 'customer.draft07.schema.json' },
+  { name: 'json-schema-files', file: 'graph/order.schema.json' },
 ] as const satisfies ReadonlyArray<{
   name: string
   file: string

@@ -42,8 +42,17 @@ export interface RefResolver {
   definitions(): Definition[]
   /** The named schema of a `$ref`, or `undefined` when the `$ref` does not name one. */
   named(ref: string, at: Source): Definition | undefined
-  /** The schema of any `$ref`. It stops the run when the target is not there. */
-  resolve(ref: string, at: Source): Schema
+  /**
+   * The schema of any `$ref`, and where it is. The `$ref` values in the schema are relative to
+   * that place. It stops the run when the target is not there.
+   */
+  resolve(ref: string, at: Source): Located
+}
+
+/** A schema and its file and pointer. */
+export interface Located {
+  readonly schema: Schema
+  readonly source: Source
 }
 
 const RULE_KEYS: ReadonlyArray<keyof Rules> = [
@@ -109,7 +118,7 @@ export function localResolver(document: Schema, file: string, prefix: string): R
       }
       const target = atPointer(document, ref.slice(1))
       if (!is.plainObject(target)) throw new ContractError(`$ref not found: ${ref}`, at)
-      return target as Schema
+      return { schema: target as Schema, source: { file, pointer: ref.slice(1) } }
     },
   }
 }
@@ -126,11 +135,15 @@ export interface WalkerOptions {
    * one property is required in each member and has a different string `const` in each.
    */
   readonly inferDiscriminator?: boolean
+  /** `true` gives a named schema the name in its `x-millwork-name`, when it has one. */
+  readonly definitionNames?: boolean
 }
 
 /** The state of one walk: the named types that it found. */
 export class SchemaWalker {
   readonly types = new Map<string, NamedType>()
+  /** The source of each property that `flatten` took from a schema in another file. */
+  private readonly propertySources = new WeakMap<object, Source>()
 
   constructor(
     readonly resolver: RefResolver,
@@ -153,7 +166,7 @@ export class SchemaWalker {
   }
 
   /** Follows a `$ref`. */
-  resolve(ref: string, at: Source): Schema {
+  resolve(ref: string, at: Source): Located {
     return this.resolver.resolve(ref, at)
   }
 
@@ -172,10 +185,18 @@ export class SchemaWalker {
 
   /** Reads one named schema. A scalar alias or the money pattern gives no named type. */
   readNamed(name: string, named: Schema, at: Source): void {
-    const typeName = pascal(name)
-    if (this.types.has(typeName)) return
+    const typeName = this.typeName(name, named)
+    const existing = this.types.get(typeName)
+    if (existing && existing.source.file !== at.file) {
+      const first = `${existing.source.file}#${existing.source.pointer}`
+      throw new ContractError(
+        `two files give the type name ${typeName}: ${first} and ${at.file}#${at.pointer}; give one an "x-millwork-name"`,
+        at,
+      )
+    }
+    if (existing) return
     const schema = this.view(named)
-    const union = this.unionOf(schema)
+    const union = this.unionOf(schema, at)
     if (this.isEnum(schema)) {
       this.addEnum(typeName, schema, at)
     } else if (union) {
@@ -193,20 +214,25 @@ export class SchemaWalker {
     return is.array(schema['oneOf'] ?? schema['anyOf']) && is.plainObject(schema['discriminator'])
   }
 
+  /** The type name of a named schema: its `x-millwork-name` (with `definitionNames`), or its name. */
+  typeName(name: string, schema: Schema): string {
+    const custom = this.options.definitionNames ? schema['x-millwork-name'] : undefined
+    return pascal(is.string(custom) ? custom : name)
+  }
+
   /** The union schema with its discriminator (given or inferred), or `undefined`. */
-  unionOf(schema: Schema): Schema | undefined {
+  unionOf(schema: Schema, at: Source): Schema | undefined {
     if (this.isUnion(schema)) return schema
-    return this.options.inferDiscriminator ? this.inferUnion(schema) : undefined
+    return this.options.inferDiscriminator ? this.inferUnion(schema, at) : undefined
   }
 
   /**
    * A `oneOf` or `anyOf` of named schemas, with a discriminator from the first property that is
    * required in each member and has a different string `const` in each. Else `undefined`.
    */
-  inferUnion(schema: Schema): Schema | undefined {
+  inferUnion(schema: Schema, at: Source): Schema | undefined {
     const options = schema['oneOf'] ?? schema['anyOf']
     if (!is.array(options)) return undefined
-    const at = { file: this.file, pointer: '' }
     const members = (options as Schema[])
       .filter(option => option['type'] !== 'null')
       .map(option => this.named(this.view(option), at))
@@ -278,14 +304,19 @@ export class SchemaWalker {
     const mapping = discriminator['mapping']
     if (is.plainObject(mapping)) {
       for (const [value, ref] of Object.entries(mapping as Record<string, string>)) {
-        members[value] = pascal(ref.slice(ref.lastIndexOf('/') + 1))
+        const target = this.resolver.named(ref, at)
+        members[value] = target?.schema
+          ? this.typeName(target.name, target.schema)
+          : pascal(ref.slice(ref.lastIndexOf('/') + 1))
       }
     } else {
       for (const option of (schema['oneOf'] ?? schema['anyOf']) as Schema[]) {
         const target = this.named(option, at)
         if (!target) throw new ContractError('a union member must be a $ref', at)
         const constant = this.constantOf(target.schema, property)
-        members[constant ?? target.name] = pascal(target.name)
+        members[constant ?? target.name] = target.schema
+          ? this.typeName(target.name, target.schema)
+          : pascal(target.name)
       }
     }
     const type: UnionType = {
@@ -306,6 +337,15 @@ export class SchemaWalker {
     return is.array(values) && values.length === 1 && is.string(values[0]) ? values[0] : undefined
   }
 
+  /** Keeps the source of each property of a schema at `source`, for the walk of its `$ref`s. */
+  private keepSources(properties: Record<string, Schema>, source: Source): void {
+    for (const [name, property] of Object.entries(properties)) {
+      if (is.plainObject(property) && !this.propertySources.has(property)) {
+        this.propertySources.set(property, child(source, `/properties/${name}`))
+      }
+    }
+  }
+
   /** Merges `allOf` members into one object schema. */
   flatten(schema: Schema, at: Source): Schema {
     const parts = schema['allOf']
@@ -314,9 +354,13 @@ export class SchemaWalker {
     const required = new Set<string>()
     for (const part of [...(parts as Schema[]), { ...schema, allOf: undefined }]) {
       const ref = part['$ref']
-      const resolved = is.string(ref) ? this.resolve(ref, at) : part
-      const flat = this.flatten(resolved, at)
-      Object.assign(properties, flat['properties'] ?? {})
+      const { schema: resolved, source } = is.string(ref)
+        ? this.resolve(ref, at)
+        : { schema: part, source: at }
+      const flat = this.flatten(resolved, source)
+      const own = (flat['properties'] as Record<string, Schema> | undefined) ?? {}
+      if (source.file !== at.file) this.keepSources(own, source)
+      Object.assign(properties, own)
       for (const name of (flat['required'] as string[] | undefined) ?? []) required.add(name)
     }
     return { ...schema, allOf: undefined, type: 'object', properties, required: [...required] }
@@ -341,7 +385,13 @@ export class SchemaWalker {
     const properties = (flat['properties'] as Record<string, Schema> | undefined) ?? {}
     for (const [prop, propSchema] of Object.entries(properties)) {
       type.fields.push(
-        this.field(name, prop, propSchema, required.has(prop), child(at, `/properties/${prop}`)),
+        this.field(
+          name,
+          prop,
+          propSchema,
+          required.has(prop),
+          this.propertySources.get(propSchema) ?? child(at, `/properties/${prop}`),
+        ),
       )
     }
     return type
@@ -350,7 +400,8 @@ export class SchemaWalker {
   field(parent: string, name: string, property: Schema, required: boolean, at: Source): Field {
     const schema = this.view(property)
     const ref = schema['$ref']
-    const target = is.string(ref) && !this.named(schema, at) ? this.resolve(ref, at) : schema
+    const { schema: target, source } =
+      is.string(ref) && !this.named(schema, at) ? this.resolve(ref, at) : { schema, source: at }
     const rules: Rules = {}
     for (const rule of RULE_KEYS) {
       if (!is.undefined(target[rule])) (rules as Record<string, unknown>)[rule] = target[rule]
@@ -359,7 +410,7 @@ export class SchemaWalker {
     const constant = is.string(target['const']) ? target['const'] : undefined
     return {
       name,
-      type: this.typeOf(target, parent, name, at),
+      type: this.typeOf(target, parent, name, source),
       optional: !required,
       nullable: target['nullable'] === true || (is.array(type) && type.includes('null')),
       readOnly: target['readOnly'] === true,
@@ -384,7 +435,8 @@ export class SchemaWalker {
     const named = this.named(schema, at)
     if (named) return this.refTo(named, at)
     if (is.string(schema['$ref'])) {
-      return this.typeOf(this.resolve(schema['$ref'], at), parent, prop, at)
+      const target = this.resolve(schema['$ref'], at)
+      return this.typeOf(target.schema, parent, prop, target.source)
     }
     const codec = this.codecOf(schema)
     if (codec) return codec
@@ -394,7 +446,7 @@ export class SchemaWalker {
         ? pascal(schema['title'])
         : `${parent}${pascal(prop)}`
     if (this.isEnum(schema)) return { kind: 'ref', name: this.addEnum(inlineName, schema, at).name }
-    const union = this.unionOf(schema)
+    const union = this.unionOf(schema, at)
     if (union) return { kind: 'ref', name: this.addUnion(inlineName, union, at).name }
     const options = schema['oneOf'] ?? schema['anyOf']
     if (is.array(options)) {
@@ -436,7 +488,7 @@ export class SchemaWalker {
     const codec = this.codecOf(schema)
     if (codec) return codec
     this.readNamed(name, schema, definition.source)
-    const typeName = pascal(name)
+    const typeName = this.typeName(name, schema)
     if (this.types.has(typeName)) return { kind: 'ref', name: typeName }
     return this.typeOf(schema, typeName, '', definition.source)
   }

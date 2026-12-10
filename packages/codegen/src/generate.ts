@@ -40,7 +40,9 @@ function kindOfContent(text: string, file: string): SourceKind | undefined {
   if ('openapi' in document) return 'openapi'
   const data = document['data']
   if ('__schema' in document || (is.plainObject(data) && '__schema' in data)) return 'graphql'
-  if ('$schema' in document) return 'json-schema'
+  if (['$schema', '$defs', 'definitions', 'properties'].some(key => key in document)) {
+    return 'json-schema'
+  }
   return undefined
 }
 
@@ -59,13 +61,40 @@ export function sourceKind(config: Config, text?: string): SourceKind {
   return 'openapi'
 }
 
+/** The `read` option, or a reader of files from `cwd`. */
+function readerOf(options: GenerateOptions): (path: string) => string | Promise<string> {
+  const cwd = options.cwd ?? process.cwd()
+  return options.read ?? ((path: string) => readFile(resolve(cwd, path), 'utf8'))
+}
+
+/** The `warn` option, or a writer to `console.warn`. */
+function warnerOf(options: GenerateOptions): (message: string) => void {
+  return options.warn ?? (message => console.warn(`millwork-codegen: ${message}`))
+}
+
+/**
+ * The path of each source file of a config, from the config directory: the contract, and for a
+ * JSON Schema each file that a relative `$ref` names. `--watch` watches each one.
+ */
+export async function sourceFiles(
+  config: Config,
+  options: GenerateOptions = {},
+): Promise<string[]> {
+  const read = readerOf(options)
+  const text = await read(config.source.path)
+  if (sourceKind(config, text) !== 'json-schema') return [config.source.path]
+  const { loadJsonSchemaGraph } = await import('./read/json-schema.js')
+  const file = config.source.path.split('/').pop() ?? config.source.path
+  const graph = await loadJsonSchemaGraph(text, file, { read, path: config.source.path })
+  return graph.readPaths()
+}
+
 /** Reads and classifies the contract of a config. */
 export async function readContract(
   config: Config,
   options: GenerateOptions = {},
 ): Promise<Contract> {
-  const cwd = options.cwd ?? process.cwd()
-  const read = options.read ?? ((path: string) => readFile(resolve(cwd, path), 'utf8'))
+  const read = readerOf(options)
   const text = await read(config.source.path)
   const kind = sourceKind(config, text)
   const file = config.source.path.split('/').pop() ?? config.source.path
@@ -75,7 +104,11 @@ export async function readContract(
     contract = readGraphql(text, file, config)
   } else if (kind === 'json-schema') {
     const { readJsonSchema } = await import('./read/json-schema.js')
-    contract = readJsonSchema(text, file)
+    contract = await readJsonSchema(text, file, {
+      read,
+      path: config.source.path,
+      warn: warnerOf(options),
+    })
   } else {
     const { applyJsonApi } = await import('./read/jsonapi.js')
     contract = applyJsonApi(readOpenApi(text, file), kind === 'jsonapi')
@@ -103,7 +136,7 @@ export async function generate(
   const ctx: Context = {
     contract,
     config,
-    warn: options.warn ?? (message => console.warn(`millwork-codegen: ${message}`)),
+    warn: warnerOf(options),
   }
   const targets = new Set(config.targets ?? ALL_TARGETS)
   const out = new Map<FileKey, string | undefined>()
