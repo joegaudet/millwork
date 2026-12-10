@@ -246,9 +246,10 @@ describe('FR-10: warn on keywords that the IR cannot hold, and watch the file gr
         $defs: { Address: { properties: Record<string, unknown> } }
       }
       address.$defs.Address.properties['zip'] = { type: 'string' }
-      writeFileSync(join(dir, 'address.schema.json'), JSON.stringify(address))
       await vi.waitFor(
         () => {
+          // On macOS, fs.watch starts some ms after run() returns, so the test writes again until the watcher sees a write.
+          writeFileSync(join(dir, 'address.schema.json'), JSON.stringify(address))
           expect(existsSync(structures) && readFileSync(structures, 'utf8')).toContain('zip')
         },
         { timeout: 5000, interval: 50 },
@@ -256,6 +257,81 @@ describe('FR-10: warn on keywords that the IR cannot hold, and watch the file gr
     } finally {
       controller.abort()
     }
+  })
+})
+
+describe('a $ref in another file resolves in that file', () => {
+  test('a field of an allOf part from another file follows the local refs of that file', async () => {
+    const { read } = files({
+      'a.schema.json': {
+        $schema: SCHEMA_2020,
+        title: 'A',
+        allOf: [{ $ref: 'base.schema.json' }, { properties: { name: { type: 'string' } } }],
+        'x-parts': { id: { enum: ['WRONG'] } },
+      },
+      'base.schema.json': {
+        $schema: SCHEMA_2020,
+        title: 'Base',
+        properties: { id: { $ref: '#/x-parts/id' } },
+        'x-parts': { id: { type: 'string', format: 'uuid' } },
+      },
+    })
+    const contract = await readContract({ source: { path: 'a.schema.json' } }, { read })
+    const a = contract.types.get('A') as ObjectType
+    expect(a.fields.find(f => f.name === 'id')?.type).toMatchObject({ kind: 'scalar' })
+    expect(JSON.stringify([...contract.types.values()])).not.toContain('WRONG')
+  })
+
+  test('a $ref to a part of a schema in another file follows the local refs of that file', async () => {
+    const { read } = files({
+      'm.schema.json': {
+        $schema: SCHEMA_2020,
+        title: 'M',
+        properties: { addr: { $ref: 'n.schema.json#/$defs/Holder/properties/addr' } },
+      },
+      'n.schema.json': {
+        $schema: SCHEMA_2020,
+        $defs: {
+          Holder: { properties: { addr: { $ref: '#/$defs/Addr' } } },
+          Addr: { properties: { street: { type: 'string' } } },
+        },
+      },
+    })
+    const contract = await readContract({ source: { path: 'm.schema.json' } }, { read })
+    const m = contract.types.get('M') as ObjectType
+    expect(m.fields.find(f => f.name === 'addr')?.type).toEqual({ kind: 'ref', name: 'Addr' })
+  })
+})
+
+describe('a $ref that the reader cannot follow stops the run with a ContractError', () => {
+  const one = (schema: Record<string, unknown>) =>
+    readContract(
+      { source: { path: 'a.schema.json' } },
+      { read: files({ 'a.schema.json': { $schema: SCHEMA_2020, title: 'A', ...schema } }).read },
+    )
+
+  test('a $ref to the root of the root file', async () => {
+    const error = await failure(
+      one({ properties: { kids: { type: 'array', items: { $ref: '#' } } } }),
+    )
+    expect(error.message).toContain('#')
+  })
+
+  test('a $ref to an $anchor', async () => {
+    const error = await failure(
+      one({ properties: { a: { $ref: '#addr' } }, $defs: { X: { $anchor: 'addr' } } }),
+    )
+    expect(error.message).toContain('#addr')
+  })
+
+  test('a bad percent escape', async () => {
+    const error = await failure(one({ properties: { a: { $ref: '#/$defs/Bad%' } } }))
+    expect(error.message).toContain('#/$defs/Bad%')
+  })
+
+  test('a backslash in a file path', async () => {
+    const error = await failure(one({ properties: { a: { $ref: '..\\..\\x.schema.json' } } }))
+    expect(error.message).toContain('x.schema.json')
   })
 })
 

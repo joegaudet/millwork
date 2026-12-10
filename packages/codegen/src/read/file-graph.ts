@@ -72,6 +72,21 @@ function eachSchema(
   }
 }
 
+/** A percent-decoded part of a `$ref`. A bad escape stops the run. */
+function decode(part: string, ref: string, at: Source): string {
+  try {
+    return decodeURIComponent(part)
+  } catch {
+    throw new ContractError(`a $ref has a bad percent escape: ${ref}`, at)
+  }
+}
+
+/** True when the path of a `$ref` (`file`, after normalize) is not in the root folder. */
+function outOfFolder(path: string, file: string): boolean {
+  // The default reader uses the platform's path rules: on Windows, `\` is a separator too.
+  return posix.isAbsolute(path) || path.includes('\\') || file === '..' || file.startsWith('../')
+}
+
 function listOf(words: readonly string[]): string {
   const quoted = words.map(word => `"${word}"`)
   return quoted.length === 1
@@ -138,13 +153,16 @@ export class FileGraph {
   locate(ref: string, at: Source): Location {
     const hash = ref.indexOf('#')
     const path = hash === -1 ? ref : ref.slice(0, hash)
-    const pointer = hash === -1 ? '' : decodeURIComponent(ref.slice(hash + 1))
+    const pointer = hash === -1 ? '' : decode(ref.slice(hash + 1), ref, at)
+    if (pointer !== '' && !pointer.startsWith('/')) {
+      throw new ContractError(`only JSON pointer fragments are supported, not $anchor: ${ref}`, at)
+    }
     if (path === '') return { file: at.file, pointer }
     if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(path)) {
       throw new ContractError(`only local and relative file $ref values are supported: ${ref}`, at)
     }
-    const file = posix.normalize(posix.join(posix.dirname(at.file), decodeURIComponent(path)))
-    if (posix.isAbsolute(path) || file === '..' || file.startsWith('../')) {
+    const file = posix.normalize(posix.join(posix.dirname(at.file), decode(path, ref, at)))
+    if (outOfFolder(path, file)) {
       throw new ContractError(`a $ref must stay in the folder of the source file: ${ref}`, at)
     }
     return { file, pointer }
@@ -213,9 +231,15 @@ export function graphResolver(
     },
     resolve(ref, at) {
       const { file, pointer } = graph.locate(ref, at)
+      if (file === graph.root && pointer === '') {
+        throw new ContractError(
+          `a $ref to the root schema of the source file is not supported: ${ref}`,
+          at,
+        )
+      }
       const target = atPointer(document(file, at, ref), pointer)
       if (!is.plainObject(target)) throw new ContractError(`$ref not found: ${ref}`, at)
-      return target as Schema
+      return { schema: target as Schema, source: { file, pointer } }
     },
   }
 }

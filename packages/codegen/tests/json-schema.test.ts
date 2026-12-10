@@ -62,6 +62,15 @@ describe('FR-1: select the JSON Schema reader', () => {
     )
   })
 
+  test('a JSON Schema with no $schema key goes to the JSON Schema reader by its keys', () => {
+    const config = { source: { path: 'order.schema.json' } }
+    expect(sourceKind(config, JSON.stringify({ $defs: {} }))).toBe('json-schema')
+    expect(sourceKind(config, JSON.stringify({ definitions: {} }))).toBe('json-schema')
+    expect(sourceKind(config, JSON.stringify({ type: 'object', properties: {} }))).toBe(
+      'json-schema',
+    )
+  })
+
   test('with no text, the kind comes from the file name, as today', () => {
     expect(sourceKind({ source: { path: 'schema.json' } })).toBe('graphql')
     expect(sourceKind({ source: { path: 'api.yaml' } })).toBe('openapi')

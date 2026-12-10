@@ -89,7 +89,10 @@ describe('the local resolver', () => {
   test('follows a local $ref with escaped pointer parts to a schema that is not named', () => {
     const resolver = localResolver(draft07, 'customer.schema.json', '#/definitions/')
     const at = { file: 'customer.schema.json', pointer: '/x' }
-    expect(resolver.resolve('#/definitions/a~1b/properties/id', at)).toEqual({ type: 'string' })
+    expect(resolver.resolve('#/definitions/a~1b/properties/id', at)).toEqual({
+      schema: { type: 'string' },
+      source: { file: 'customer.schema.json', pointer: '/definitions/a~1b/properties/id' },
+    })
   })
 
   test('stops on a $ref that is not local, with the pointer of the $ref', () => {

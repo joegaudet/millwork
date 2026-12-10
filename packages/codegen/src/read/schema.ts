@@ -42,8 +42,17 @@ export interface RefResolver {
   definitions(): Definition[]
   /** The named schema of a `$ref`, or `undefined` when the `$ref` does not name one. */
   named(ref: string, at: Source): Definition | undefined
-  /** The schema of any `$ref`. It stops the run when the target is not there. */
-  resolve(ref: string, at: Source): Schema
+  /**
+   * The schema of any `$ref`, and where it is. The `$ref` values in the schema are relative to
+   * that place. It stops the run when the target is not there.
+   */
+  resolve(ref: string, at: Source): Located
+}
+
+/** A schema and its file and pointer. */
+export interface Located {
+  readonly schema: Schema
+  readonly source: Source
 }
 
 const RULE_KEYS: ReadonlyArray<keyof Rules> = [
@@ -109,7 +118,7 @@ export function localResolver(document: Schema, file: string, prefix: string): R
       }
       const target = atPointer(document, ref.slice(1))
       if (!is.plainObject(target)) throw new ContractError(`$ref not found: ${ref}`, at)
-      return target as Schema
+      return { schema: target as Schema, source: { file, pointer: ref.slice(1) } }
     },
   }
 }
@@ -133,6 +142,8 @@ export interface WalkerOptions {
 /** The state of one walk: the named types that it found. */
 export class SchemaWalker {
   readonly types = new Map<string, NamedType>()
+  /** The source of each property that `flatten` took from a schema in another file. */
+  private readonly propertySources = new WeakMap<object, Source>()
 
   constructor(
     readonly resolver: RefResolver,
@@ -155,7 +166,7 @@ export class SchemaWalker {
   }
 
   /** Follows a `$ref`. */
-  resolve(ref: string, at: Source): Schema {
+  resolve(ref: string, at: Source): Located {
     return this.resolver.resolve(ref, at)
   }
 
@@ -326,6 +337,15 @@ export class SchemaWalker {
     return is.array(values) && values.length === 1 && is.string(values[0]) ? values[0] : undefined
   }
 
+  /** Keeps the source of each property of a schema at `source`, for the walk of its `$ref`s. */
+  private keepSources(properties: Record<string, Schema>, source: Source): void {
+    for (const [name, property] of Object.entries(properties)) {
+      if (is.plainObject(property) && !this.propertySources.has(property)) {
+        this.propertySources.set(property, child(source, `/properties/${name}`))
+      }
+    }
+  }
+
   /** Merges `allOf` members into one object schema. */
   flatten(schema: Schema, at: Source): Schema {
     const parts = schema['allOf']
@@ -334,9 +354,13 @@ export class SchemaWalker {
     const required = new Set<string>()
     for (const part of [...(parts as Schema[]), { ...schema, allOf: undefined }]) {
       const ref = part['$ref']
-      const resolved = is.string(ref) ? this.resolve(ref, at) : part
-      const flat = this.flatten(resolved, at)
-      Object.assign(properties, flat['properties'] ?? {})
+      const { schema: resolved, source } = is.string(ref)
+        ? this.resolve(ref, at)
+        : { schema: part, source: at }
+      const flat = this.flatten(resolved, source)
+      const own = (flat['properties'] as Record<string, Schema> | undefined) ?? {}
+      if (source.file !== at.file) this.keepSources(own, source)
+      Object.assign(properties, own)
       for (const name of (flat['required'] as string[] | undefined) ?? []) required.add(name)
     }
     return { ...schema, allOf: undefined, type: 'object', properties, required: [...required] }
@@ -361,7 +385,13 @@ export class SchemaWalker {
     const properties = (flat['properties'] as Record<string, Schema> | undefined) ?? {}
     for (const [prop, propSchema] of Object.entries(properties)) {
       type.fields.push(
-        this.field(name, prop, propSchema, required.has(prop), child(at, `/properties/${prop}`)),
+        this.field(
+          name,
+          prop,
+          propSchema,
+          required.has(prop),
+          this.propertySources.get(propSchema) ?? child(at, `/properties/${prop}`),
+        ),
       )
     }
     return type
@@ -370,7 +400,8 @@ export class SchemaWalker {
   field(parent: string, name: string, property: Schema, required: boolean, at: Source): Field {
     const schema = this.view(property)
     const ref = schema['$ref']
-    const target = is.string(ref) && !this.named(schema, at) ? this.resolve(ref, at) : schema
+    const { schema: target, source } =
+      is.string(ref) && !this.named(schema, at) ? this.resolve(ref, at) : { schema, source: at }
     const rules: Rules = {}
     for (const rule of RULE_KEYS) {
       if (!is.undefined(target[rule])) (rules as Record<string, unknown>)[rule] = target[rule]
@@ -379,7 +410,7 @@ export class SchemaWalker {
     const constant = is.string(target['const']) ? target['const'] : undefined
     return {
       name,
-      type: this.typeOf(target, parent, name, at),
+      type: this.typeOf(target, parent, name, source),
       optional: !required,
       nullable: target['nullable'] === true || (is.array(type) && type.includes('null')),
       readOnly: target['readOnly'] === true,
@@ -404,7 +435,8 @@ export class SchemaWalker {
     const named = this.named(schema, at)
     if (named) return this.refTo(named, at)
     if (is.string(schema['$ref'])) {
-      return this.typeOf(this.resolve(schema['$ref'], at), parent, prop, at)
+      const target = this.resolve(schema['$ref'], at)
+      return this.typeOf(target.schema, parent, prop, target.source)
     }
     const codec = this.codecOf(schema)
     if (codec) return codec
