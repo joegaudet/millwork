@@ -1,0 +1,367 @@
+// The schema walker: it turns JSON Schema objects into IR types, fields and rules. The OpenAPI
+// reader and the JSON Schema reader share it (ADR 0014).
+import is from '@sindresorhus/is'
+import { parse } from 'yaml'
+
+import { codecForFormat, moneyPattern } from '../codecs.js'
+import {
+  ContractError,
+  type EnumType,
+  type Field,
+  type NamedType,
+  type ObjectKind,
+  type ObjectType,
+  type Rules,
+  type ScalarType,
+  type Source,
+  type TypeRef,
+  type UnionType,
+} from '../ir.js'
+import { pascal, singular } from '../names.js'
+
+/** A JSON Schema object, as the walker sees it. */
+export type Schema = Record<string, unknown>
+
+/** A named schema: the target of a `$ref` that gives a named type. */
+export interface Definition {
+  /** The `$ref` text. */
+  readonly ref: string
+  /** The name in the definitions, before PascalCase. */
+  readonly name: string
+  /** The schema, or `undefined` when the definitions do not have the name. */
+  readonly schema: Schema | undefined
+  /** The file and the pointer of the schema. */
+  readonly source: Source
+}
+
+/** How a walker finds the schemas that `$ref` values name. */
+export interface RefResolver {
+  /** The file of the root document. */
+  readonly file: string
+  /** Each named schema, in document order. */
+  definitions(): Definition[]
+  /** The named schema of a `$ref`, or `undefined` when the `$ref` does not name one. */
+  named(ref: string, at: Source): Definition | undefined
+  /** The schema of any `$ref`. It stops the run when the target is not there. */
+  resolve(ref: string, at: Source): Schema
+}
+
+const RULE_KEYS: ReadonlyArray<keyof Rules> = [
+  'minLength',
+  'maxLength',
+  'pattern',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+  'minItems',
+  'maxItems',
+]
+const MARKS: ReadonlySet<string> = new Set(['entity', 'shape', 'value'])
+
+/** Parses YAML or JSON text. */
+export function parseDocument(text: string, file: string): Schema {
+  const document: unknown = parse(text)
+  if (!is.plainObject(document))
+    throw new ContractError('the contract is not an object', { file, pointer: '' })
+  return document as Schema
+}
+
+/** The node at a JSON pointer (`/a/b`), or `undefined`. */
+export function atPointer(document: unknown, pointer: string): unknown {
+  let node: unknown = document
+  for (const part of pointer.split('/').slice(1)) {
+    node = (node as Schema | undefined)?.[part.replaceAll('~1', '/').replaceAll('~0', '~')]
+  }
+  return node
+}
+
+/** A source with more pointer segments. */
+export function child(at: Source, suffix: string): Source {
+  return { file: at.file, pointer: `${at.pointer}${suffix}` }
+}
+
+/**
+ * The resolver of one document with local `$ref` values only. `prefix` is the location of the
+ * named schemas: `#/components/schemas/`, `#/$defs/` or `#/definitions/`.
+ */
+export function localResolver(document: Schema, file: string, prefix: string): RefResolver {
+  const node = atPointer(document, prefix.slice(1, -1))
+  const definitions = is.plainObject(node) ? (node as Schema) : {}
+  const definition = (name: string): Definition => ({
+    ref: `${prefix}${name}`,
+    name,
+    schema: definitions[name] as Schema | undefined,
+    source: { file, pointer: `${prefix.slice(1)}${name}` },
+  })
+  return {
+    file,
+    definitions: () => Object.keys(definitions).map(definition),
+    named: ref => (ref.startsWith(prefix) ? definition(ref.slice(prefix.length)) : undefined),
+    resolve(ref, at) {
+      if (!ref.startsWith('#/')) {
+        throw new ContractError(`only local $ref values are supported: ${ref}`, at)
+      }
+      const target = atPointer(document, ref.slice(1))
+      if (!is.plainObject(target)) throw new ContractError(`$ref not found: ${ref}`, at)
+      return target as Schema
+    },
+  }
+}
+
+/** The state of one walk: the named types that it found. */
+export class SchemaWalker {
+  readonly types = new Map<string, NamedType>()
+
+  constructor(readonly resolver: RefResolver) {}
+
+  /** The file of the root document. */
+  get file(): string {
+    return this.resolver.file
+  }
+
+  source(pointer: string): Source {
+    return { file: this.file, pointer }
+  }
+
+  /** Follows a `$ref`. */
+  resolve(ref: string, at: Source): Schema {
+    return this.resolver.resolve(ref, at)
+  }
+
+  /** The named schema of a `$ref`, or `undefined`. */
+  named(schema: Schema, at: Source): Definition | undefined {
+    const ref = schema['$ref']
+    return is.string(ref) ? this.resolver.named(ref, at) : undefined
+  }
+
+  /** Reads each named schema of the definitions. */
+  readDefinitions(): void {
+    for (const definition of this.resolver.definitions()) {
+      if (definition.schema) this.readNamed(definition.name, definition.schema, definition.source)
+    }
+  }
+
+  /** Reads one named schema. A scalar alias or the money pattern gives no named type. */
+  readNamed(name: string, schema: Schema, at: Source): void {
+    const typeName = pascal(name)
+    if (this.types.has(typeName)) return
+    if (this.isEnum(schema)) {
+      this.addEnum(typeName, schema, at)
+    } else if (this.isUnion(schema)) {
+      this.addUnion(typeName, schema, at)
+    } else if (this.isObject(schema) && !this.codecOf(schema)) {
+      this.addObject(typeName, schema, at)
+    }
+  }
+
+  isEnum(schema: Schema): boolean {
+    return is.array(schema['enum']) && (schema['type'] === 'string' || is.undefined(schema['type']))
+  }
+
+  isUnion(schema: Schema): boolean {
+    return is.array(schema['oneOf'] ?? schema['anyOf']) && is.plainObject(schema['discriminator'])
+  }
+
+  isObject(schema: Schema): boolean {
+    return (
+      is.plainObject(schema['properties']) ||
+      is.array(schema['allOf']) ||
+      schema['type'] === 'object'
+    )
+  }
+
+  /** An explicit codec (`x-millwork: codec:<name>`), or the money pattern. */
+  codecOf(schema: Schema): ScalarType | undefined {
+    const mark = schema['x-millwork']
+    if (is.string(mark) && mark.startsWith('codec:')) {
+      return { kind: 'scalar', json: 'unknown', codec: { name: mark.slice('codec:'.length) } }
+    }
+    const properties = schema['properties']
+    if (!is.plainObject(properties)) return undefined
+    const codec = moneyPattern(properties as Record<string, { type?: unknown }>)
+    return codec ? { kind: 'scalar', json: 'unknown', codec } : undefined
+  }
+
+  addEnum(name: string, schema: Schema, at: Source): EnumType {
+    const values = (schema['enum'] as unknown[]).filter(is.string)
+    const names = schema['x-enum-varnames']
+    const type: EnumType = {
+      kind: 'enum',
+      name,
+      members: values.map((value, i) => ({
+        name: is.array(names) && is.string(names[i]) ? pascal(names[i]) : pascal(value),
+        value,
+      })),
+      source: at,
+      ...(is.string(schema['description']) ? { description: schema['description'] } : {}),
+    }
+    this.types.set(name, type)
+    return type
+  }
+
+  addUnion(name: string, schema: Schema, at: Source): UnionType {
+    const discriminator = schema['discriminator'] as Schema
+    const property = discriminator['propertyName']
+    if (!is.string(property)) {
+      throw new ContractError('a discriminator needs a propertyName', at)
+    }
+    const members: Record<string, string> = {}
+    const mapping = discriminator['mapping']
+    if (is.plainObject(mapping)) {
+      for (const [value, ref] of Object.entries(mapping as Record<string, string>)) {
+        members[value] = pascal(ref.slice(ref.lastIndexOf('/') + 1))
+      }
+    } else {
+      for (const option of (schema['oneOf'] ?? schema['anyOf']) as Schema[]) {
+        const target = this.named(option, at)
+        if (!target) throw new ContractError('a union member must be a $ref', at)
+        const constant = this.constantOf(target.schema, property)
+        members[constant ?? target.name] = pascal(target.name)
+      }
+    }
+    const type: UnionType = {
+      kind: 'union',
+      name,
+      discriminator: property,
+      members,
+      source: at,
+    }
+    this.types.set(name, type)
+    return type
+  }
+
+  constantOf(schema: Schema | undefined, property: string): string | undefined {
+    const prop = (schema?.['properties'] as Schema | undefined)?.[property] as Schema | undefined
+    if (is.string(prop?.['const'])) return prop['const']
+    const values = prop?.['enum']
+    return is.array(values) && values.length === 1 && is.string(values[0]) ? values[0] : undefined
+  }
+
+  /** Merges `allOf` members into one object schema. */
+  flatten(schema: Schema, at: Source): Schema {
+    const parts = schema['allOf']
+    if (!is.array(parts)) return schema
+    const properties: Schema = {}
+    const required = new Set<string>()
+    for (const part of [...(parts as Schema[]), { ...schema, allOf: undefined }]) {
+      const ref = part['$ref']
+      const resolved = is.string(ref) ? this.resolve(ref, at) : part
+      const flat = this.flatten(resolved, at)
+      Object.assign(properties, flat['properties'] ?? {})
+      for (const name of (flat['required'] as string[] | undefined) ?? []) required.add(name)
+    }
+    return { ...schema, allOf: undefined, type: 'object', properties, required: [...required] }
+  }
+
+  addObject(name: string, schema: Schema, at: Source, input = false): ObjectType {
+    const flat = this.flatten(schema, at)
+    const required = new Set((flat['required'] as string[] | undefined) ?? [])
+    const mark = flat['x-millwork']
+    const type: ObjectType = {
+      kind: 'object',
+      name,
+      fields: [],
+      source: at,
+      hints: {
+        ...(is.string(mark) && MARKS.has(mark) ? { mark: mark as ObjectKind } : {}),
+        ...(input ? { input } : {}),
+      },
+      ...(is.string(flat['description']) ? { description: flat['description'] } : {}),
+    }
+    this.types.set(name, type)
+    const properties = (flat['properties'] as Record<string, Schema> | undefined) ?? {}
+    for (const [prop, propSchema] of Object.entries(properties)) {
+      type.fields.push(
+        this.field(name, prop, propSchema, required.has(prop), child(at, `/properties/${prop}`)),
+      )
+    }
+    return type
+  }
+
+  field(parent: string, name: string, schema: Schema, required: boolean, at: Source): Field {
+    const ref = schema['$ref']
+    const target = is.string(ref) && !this.named(schema, at) ? this.resolve(ref, at) : schema
+    const rules: Rules = {}
+    for (const rule of RULE_KEYS) {
+      if (!is.undefined(target[rule])) (rules as Record<string, unknown>)[rule] = target[rule]
+    }
+    const type = target['type']
+    const constant = is.string(target['const']) ? target['const'] : undefined
+    return {
+      name,
+      type: this.typeOf(target, parent, name, at),
+      optional: !required,
+      nullable: target['nullable'] === true || (is.array(type) && type.includes('null')),
+      readOnly: target['readOnly'] === true,
+      ...(Object.keys(rules).length > 0 ? { rules } : {}),
+      ...(is.string(target['description']) ? { description: target['description'] } : {}),
+      ...(is.undefined(target['example']) ? {} : { example: target['example'] }),
+      ...(is.undefined(target['default']) ? {} : { default: target['default'] }),
+      ...(constant ? { constant } : {}),
+    }
+  }
+
+  /** The IR type of a schema. Inline enums, unions and objects get a name from the parent. */
+  typeOf(schema: Schema, parent: string, prop: string, at: Source): TypeRef {
+    const named = this.named(schema, at)
+    if (named) return this.refTo(named, at)
+    if (is.string(schema['$ref'])) {
+      return this.typeOf(this.resolve(schema['$ref'], at), parent, prop, at)
+    }
+    const codec = this.codecOf(schema)
+    if (codec) return codec
+    const inlineName = is.string(schema['x-millwork-name'])
+      ? pascal(schema['x-millwork-name'])
+      : is.string(schema['title'])
+        ? pascal(schema['title'])
+        : `${parent}${pascal(prop)}`
+    if (this.isEnum(schema)) return { kind: 'ref', name: this.addEnum(inlineName, schema, at).name }
+    if (this.isUnion(schema))
+      return { kind: 'ref', name: this.addUnion(inlineName, schema, at).name }
+    const options = schema['oneOf'] ?? schema['anyOf']
+    if (is.array(options)) {
+      const real = (options as Schema[]).filter(option => option['type'] !== 'null')
+      if (real.length === 1) return this.typeOf(real[0]!, parent, prop, at)
+      throw new ContractError(
+        `${parent}.${prop}: a oneOf or anyOf needs a discriminator; or mark it "x-millwork: codec:<name>"`,
+        at,
+      )
+    }
+    if (is.array(schema['allOf'])) {
+      const parts = schema['allOf'] as Schema[]
+      const only = parts.length === 1 ? this.named(parts[0]!, at) : undefined
+      if (only) return this.refTo(only, at)
+    }
+    const types = is.array(schema['type']) ? (schema['type'] as string[]) : [schema['type']]
+    const type = types.find(t => t !== 'null')
+    if (type === 'array') {
+      const items = (schema['items'] as Schema | undefined) ?? {}
+      return { kind: 'array', of: this.typeOf(items, parent, singular(prop), child(at, '/items')) }
+    }
+    if (this.isObject(schema)) {
+      if (!is.plainObject(schema['properties']) && !is.array(schema['allOf'])) {
+        return { kind: 'scalar', json: 'unknown' }
+      }
+      return { kind: 'ref', name: this.addObject(inlineName, schema, at).name }
+    }
+    if (type === 'string' || type === 'integer' || type === 'number' || type === 'boolean') {
+      const codec = codecForFormat(type, is.string(schema['format']) ? schema['format'] : undefined)
+      return codec ? { kind: 'scalar', json: type, codec } : { kind: 'scalar', json: type }
+    }
+    return { kind: 'scalar', json: 'unknown' }
+  }
+
+  /** A `$ref` to a named schema: a named type, or the scalar of an alias. */
+  refTo(definition: Definition, at: Source): TypeRef {
+    const { schema, name } = definition
+    if (!schema) throw new ContractError(`$ref not found: ${definition.ref}`, at)
+    const codec = this.codecOf(schema)
+    if (codec) return codec
+    this.readNamed(name, schema, definition.source)
+    const typeName = pascal(name)
+    if (this.types.has(typeName)) return { kind: 'ref', name: typeName }
+    return this.typeOf(schema, typeName, '', definition.source)
+  }
+}
