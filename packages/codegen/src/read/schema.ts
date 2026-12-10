@@ -98,7 +98,11 @@ export function localResolver(document: Schema, file: string, prefix: string): R
   return {
     file,
     definitions: () => Object.keys(definitions).map(definition),
-    named: ref => (ref.startsWith(prefix) ? definition(ref.slice(prefix.length)) : undefined),
+    // A ref to a part of a named schema (`#/$defs/A/properties/b`) is not a named schema.
+    named: ref =>
+      ref.startsWith(prefix) && !ref.slice(prefix.length).includes('/')
+        ? definition(ref.slice(prefix.length))
+        : undefined,
     resolve(ref, at) {
       if (!ref.startsWith('#/')) {
         throw new ContractError(`only local $ref values are supported: ${ref}`, at)
