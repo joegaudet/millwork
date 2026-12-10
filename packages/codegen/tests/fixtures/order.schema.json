@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-millwork": "entity",
+  "description": "An order of a customer.",
+  "type": "object",
+  "required": ["id", "number", "state", "total", "placedAt", "shipTo", "items", "customer"],
+  "properties": {
+    "id": { "type": "string" },
+    "number": { "type": "string", "examples": ["A-1", "A-2"] },
+    "state": { "$ref": "#/$defs/OrderState" },
+    "total": { "$ref": "#/$defs/Money" },
+    "placedAt": { "type": "string", "format": "date-time" },
+    "note": { "type": ["string", "null"] },
+    "shipTo": { "$ref": "#/$defs/Address", "description": "The address for the parcel." },
+    "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/LineItem" } },
+    "payment": { "oneOf": [{ "$ref": "#/$defs/Card" }, { "$ref": "#/$defs/Bank" }] },
+    "customer": { "$ref": "#/$defs/Customer" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "gift": {
+      "type": "object",
+      "properties": { "message": { "type": "string", "maxLength": 200 } }
+    }
+  },
+  "$defs": {
+    "OrderState": { "type": "string", "enum": ["pending", "shipped", "cancelled"] },
+    "Money": {
+      "type": "object",
+      "required": ["amount", "currency"],
+      "properties": {
+        "amount": { "type": "string", "examples": ["19.99"] },
+        "currency": { "type": "string", "examples": ["USD"] }
+      }
+    },
+    "Address": {
+      "type": "object",
+      "required": ["line1", "city", "zip"],
+      "properties": {
+        "line1": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 1 },
+        "zip": { "type": "string", "pattern": "^[0-9]{5}$", "examples": ["90210"] }
+      }
+    },
+    "LineItem": {
+      "type": "object",
+      "required": ["sku", "qty", "price"],
+      "properties": {
+        "sku": { "type": "string" },
+        "qty": { "type": "integer", "minimum": 1 },
+        "price": { "$ref": "#/$defs/Money" }
+      }
+    },
+    "Card": {
+      "type": "object",
+      "required": ["type", "last4"],
+      "properties": {
+        "type": { "const": "card" },
+        "last4": { "type": "string", "pattern": "^[0-9]{4}$", "examples": ["4242"] }
+      }
+    },
+    "Bank": {
+      "type": "object",
+      "required": ["type", "iban"],
+      "properties": { "type": { "const": "bank" }, "iban": { "type": "string" } }
+    },
+    "Customer": {
+      "type": "object",
+      "required": ["id", "name", "email"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "format": "email" }
+      }
+    }
+  }
+}

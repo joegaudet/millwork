@@ -114,11 +114,34 @@ export function localResolver(document: Schema, file: string, prefix: string): R
   }
 }
 
+/** The dialect rules of a walker. The defaults are the rules of the OpenAPI reader. */
+export interface WalkerOptions {
+  /**
+   * `false` for draft-07: a schema with a `$ref` ignores its other keywords. The default is
+   * `true`, as in 2020-12 and OpenAPI 3.1.
+   */
+  readonly refSiblings?: boolean
+  /**
+   * `true` makes a union of a `oneOf` or `anyOf` of named schemas with no `discriminator`, when
+   * one property is required in each member and has a different string `const` in each.
+   */
+  readonly inferDiscriminator?: boolean
+}
+
 /** The state of one walk: the named types that it found. */
 export class SchemaWalker {
   readonly types = new Map<string, NamedType>()
 
-  constructor(readonly resolver: RefResolver) {}
+  constructor(
+    readonly resolver: RefResolver,
+    readonly options: WalkerOptions = {},
+  ) {}
+
+  /** The schema as the dialect sees it: in draft-07, only the `$ref` of a schema with one. */
+  view(schema: Schema): Schema {
+    const ref = schema['$ref']
+    return this.options.refSiblings === false && is.string(ref) ? { $ref: ref } : schema
+  }
 
   /** The file of the root document. */
   get file(): string {
@@ -148,13 +171,15 @@ export class SchemaWalker {
   }
 
   /** Reads one named schema. A scalar alias or the money pattern gives no named type. */
-  readNamed(name: string, schema: Schema, at: Source): void {
+  readNamed(name: string, named: Schema, at: Source): void {
     const typeName = pascal(name)
     if (this.types.has(typeName)) return
+    const schema = this.view(named)
+    const union = this.unionOf(schema)
     if (this.isEnum(schema)) {
       this.addEnum(typeName, schema, at)
-    } else if (this.isUnion(schema)) {
-      this.addUnion(typeName, schema, at)
+    } else if (union) {
+      this.addUnion(typeName, union, at)
     } else if (this.isObject(schema) && !this.codecOf(schema)) {
       this.addObject(typeName, schema, at)
     }
@@ -166,6 +191,44 @@ export class SchemaWalker {
 
   isUnion(schema: Schema): boolean {
     return is.array(schema['oneOf'] ?? schema['anyOf']) && is.plainObject(schema['discriminator'])
+  }
+
+  /** The union schema with its discriminator (given or inferred), or `undefined`. */
+  unionOf(schema: Schema): Schema | undefined {
+    if (this.isUnion(schema)) return schema
+    return this.options.inferDiscriminator ? this.inferUnion(schema) : undefined
+  }
+
+  /**
+   * A `oneOf` or `anyOf` of named schemas, with a discriminator from the first property that is
+   * required in each member and has a different string `const` in each. Else `undefined`.
+   */
+  inferUnion(schema: Schema): Schema | undefined {
+    const options = schema['oneOf'] ?? schema['anyOf']
+    if (!is.array(options)) return undefined
+    const at = { file: this.file, pointer: '' }
+    const members = (options as Schema[])
+      .filter(option => option['type'] !== 'null')
+      .map(option => this.named(this.view(option), at))
+    if (members.length < 2) return undefined
+    const flats: Schema[] = []
+    for (const member of members) {
+      if (!member?.schema) return undefined
+      flats.push(this.flatten(this.view(member.schema), member.source))
+    }
+    const first = flats[0]!['properties']
+    for (const property of is.plainObject(first) ? Object.keys(first) : []) {
+      const values = flats.map(flat =>
+        ((flat['required'] as unknown[] | undefined) ?? []).includes(property)
+          ? this.constantOf(flat, property)
+          : undefined,
+      )
+      if (values.every(is.string) && new Set(values).size === values.length) {
+        const mapping = Object.fromEntries(values.map((value, i) => [value, members[i]!.ref]))
+        return { ...schema, discriminator: { propertyName: property, mapping } }
+      }
+    }
+    return undefined
   }
 
   isObject(schema: Schema): boolean {
@@ -284,7 +347,8 @@ export class SchemaWalker {
     return type
   }
 
-  field(parent: string, name: string, schema: Schema, required: boolean, at: Source): Field {
+  field(parent: string, name: string, property: Schema, required: boolean, at: Source): Field {
+    const schema = this.view(property)
     const ref = schema['$ref']
     const target = is.string(ref) && !this.named(schema, at) ? this.resolve(ref, at) : schema
     const rules: Rules = {}
@@ -301,14 +365,22 @@ export class SchemaWalker {
       readOnly: target['readOnly'] === true,
       ...(Object.keys(rules).length > 0 ? { rules } : {}),
       ...(is.string(target['description']) ? { description: target['description'] } : {}),
-      ...(is.undefined(target['example']) ? {} : { example: target['example'] }),
+      ...this.exampleOf(target),
       ...(is.undefined(target['default']) ? {} : { default: target['default'] }),
       ...(constant ? { constant } : {}),
     }
   }
 
+  /** The `example`, else the first item of the JSON Schema `examples`. */
+  exampleOf(schema: Schema): { example?: unknown } {
+    if (!is.undefined(schema['example'])) return { example: schema['example'] }
+    const examples = schema['examples']
+    return is.array(examples) && examples.length > 0 ? { example: examples[0] } : {}
+  }
+
   /** The IR type of a schema. Inline enums, unions and objects get a name from the parent. */
-  typeOf(schema: Schema, parent: string, prop: string, at: Source): TypeRef {
+  typeOf(input: Schema, parent: string, prop: string, at: Source): TypeRef {
+    const schema = this.view(input)
     const named = this.named(schema, at)
     if (named) return this.refTo(named, at)
     if (is.string(schema['$ref'])) {
@@ -322,8 +394,8 @@ export class SchemaWalker {
         ? pascal(schema['title'])
         : `${parent}${pascal(prop)}`
     if (this.isEnum(schema)) return { kind: 'ref', name: this.addEnum(inlineName, schema, at).name }
-    if (this.isUnion(schema))
-      return { kind: 'ref', name: this.addUnion(inlineName, schema, at).name }
+    const union = this.unionOf(schema)
+    if (union) return { kind: 'ref', name: this.addUnion(inlineName, union, at).name }
     const options = schema['oneOf'] ?? schema['anyOf']
     if (is.array(options)) {
       const real = (options as Schema[]).filter(option => option['type'] !== 'null')

@@ -285,6 +285,15 @@ export function emitMocks(ctx: Context): string | undefined {
   )
   entities.forEach(e => imports.type(local('wire'), wireName(e.name)))
   if (ctx.contract.kind === 'jsonapi') body.push(jsonApiHelpers(ctx, entities))
+  if (ctx.contract.kind === 'json-schema') {
+    // A JSON Schema has no operations: the mocks are the factories only (FR-6).
+    const factories = new Imports()
+    return module(
+      ctx.contract.file,
+      factories,
+      objects.map(object => factorySource(ctx, object, factories)),
+    )
+  }
   for (const object of objects) body.push(factorySource(ctx, object, imports))
   if (ctx.contract.kind === 'graphql') {
     body.push(...graphqlMockBody(ctx, imports))

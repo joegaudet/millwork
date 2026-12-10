@@ -15,7 +15,10 @@ export const ALL_TARGETS: readonly Target[] = [
 
 /** The config of one codegen run. Put it in `millwork.config.ts` with `defineConfig`. */
 export interface Config {
-  /** The contract. `kind` is optional for a `.graphql` file or an OpenAPI file. */
+  /**
+   * The contract. With no `kind`, codegen reads the file and decides by its keys: `openapi`,
+   * `__schema` (GraphQL introspection) or `$schema` (JSON Schema). Else it uses the file name.
+   */
   source: { kind?: SourceKind; path: string }
   /** The output directory. The default is `app/generated`. */
   out?: string

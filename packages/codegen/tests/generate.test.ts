@@ -14,6 +14,8 @@ const CASES = [
     decorators: 'legacy',
     targets: ['harnessed'],
   },
+  { name: 'json-schema', file: 'order.schema.json' },
+  { name: 'json-schema-draft07', file: 'customer.draft07.schema.json' },
 ] as const satisfies ReadonlyArray<{
   name: string
   file: string
