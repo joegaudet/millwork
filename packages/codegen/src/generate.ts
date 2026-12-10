@@ -40,7 +40,9 @@ function kindOfContent(text: string, file: string): SourceKind | undefined {
   if ('openapi' in document) return 'openapi'
   const data = document['data']
   if ('__schema' in document || (is.plainObject(data) && '__schema' in data)) return 'graphql'
-  if ('$schema' in document) return 'json-schema'
+  if (['$schema', '$defs', 'definitions', 'properties'].some(key => key in document)) {
+    return 'json-schema'
+  }
   return undefined
 }
 
