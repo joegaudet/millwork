@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Address": {
+      "type": "object",
+      "required": ["city", "country"],
+      "properties": {
+        "city": { "type": "string", "minLength": 1 },
+        "country": { "$ref": "./order.schema.json#/$defs/Country" }
+      }
+    }
+  }
+}

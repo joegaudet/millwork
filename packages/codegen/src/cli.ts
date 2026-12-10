@@ -1,11 +1,11 @@
 // The millwork-codegen CLI.
-import { existsSync, watch } from 'node:fs'
+import { existsSync, watch, type FSWatcher } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import type { Config } from './config.js'
-import { generate, readContract } from './generate.js'
+import { generate, readContract, sourceFiles } from './generate.js'
 import { ContractError, objectsOf } from './ir.js'
 
 /** Where the CLI writes, and where it reads the config. */
@@ -15,6 +15,8 @@ export interface CliIo {
   readonly stdout: (line: string) => void
   /** Gets each line of error output. */
   readonly stderr: (line: string) => void
+  /** Stops `--watch` when it aborts. */
+  readonly signal?: AbortSignal
 }
 
 const CONFIG_FILES = [
@@ -102,6 +104,30 @@ async function explain(config: Config, io: CliIo): Promise<number> {
   return 0
 }
 
+/**
+ * Watches each source file: the contract, and each file of a JSON Schema file graph. A change
+ * writes the files again and watches the files that a new `$ref` names. It gives the paths.
+ */
+async function watchSources(config: Config, io: CliIo): Promise<string[]> {
+  const watchers = new Map<string, FSWatcher>()
+  const update = async (): Promise<void> => {
+    for (const path of await sourceFiles(config, { cwd: io.cwd })) {
+      const file = resolve(io.cwd, path)
+      if (watchers.has(file) || io.signal?.aborted) continue
+      watchers.set(
+        file,
+        watch(file, { signal: io.signal }, () => {
+          write(config, io)
+            .then(update)
+            .catch((error: unknown) => io.stderr(String((error as Error).message)))
+        }),
+      )
+    }
+  }
+  await update()
+  return [...watchers.keys()].map(file => relative(io.cwd, file))
+}
+
 /** Runs the CLI with its arguments. It gives the exit code. */
 export async function run(args: readonly string[], io: CliIo): Promise<number> {
   if (args.includes('--help') || args.includes('-h')) {
@@ -114,11 +140,8 @@ export async function run(args: readonly string[], io: CliIo): Promise<number> {
     if (args.includes('--check')) return await check(config, io)
     const code = await write(config, io)
     if (args.includes('--watch')) {
-      const source = resolve(io.cwd, config.source.path)
-      io.stdout(`millwork-codegen: watching ${relative(io.cwd, source)}`)
-      watch(source, () => {
-        write(config, io).catch((error: unknown) => io.stderr(String((error as Error).message)))
-      })
+      const watched = await watchSources(config, io)
+      io.stdout(`millwork-codegen: watching ${watched.join(', ')}`)
     }
     return code
   } catch (error) {

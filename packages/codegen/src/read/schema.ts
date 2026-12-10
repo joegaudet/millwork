@@ -126,6 +126,8 @@ export interface WalkerOptions {
    * one property is required in each member and has a different string `const` in each.
    */
   readonly inferDiscriminator?: boolean
+  /** `true` gives a named schema the name in its `x-millwork-name`, when it has one. */
+  readonly definitionNames?: boolean
 }
 
 /** The state of one walk: the named types that it found. */
@@ -172,10 +174,18 @@ export class SchemaWalker {
 
   /** Reads one named schema. A scalar alias or the money pattern gives no named type. */
   readNamed(name: string, named: Schema, at: Source): void {
-    const typeName = pascal(name)
-    if (this.types.has(typeName)) return
+    const typeName = this.typeName(name, named)
+    const existing = this.types.get(typeName)
+    if (existing && existing.source.file !== at.file) {
+      const first = `${existing.source.file}#${existing.source.pointer}`
+      throw new ContractError(
+        `two files give the type name ${typeName}: ${first} and ${at.file}#${at.pointer}; give one an "x-millwork-name"`,
+        at,
+      )
+    }
+    if (existing) return
     const schema = this.view(named)
-    const union = this.unionOf(schema)
+    const union = this.unionOf(schema, at)
     if (this.isEnum(schema)) {
       this.addEnum(typeName, schema, at)
     } else if (union) {
@@ -193,20 +203,25 @@ export class SchemaWalker {
     return is.array(schema['oneOf'] ?? schema['anyOf']) && is.plainObject(schema['discriminator'])
   }
 
+  /** The type name of a named schema: its `x-millwork-name` (with `definitionNames`), or its name. */
+  typeName(name: string, schema: Schema): string {
+    const custom = this.options.definitionNames ? schema['x-millwork-name'] : undefined
+    return pascal(is.string(custom) ? custom : name)
+  }
+
   /** The union schema with its discriminator (given or inferred), or `undefined`. */
-  unionOf(schema: Schema): Schema | undefined {
+  unionOf(schema: Schema, at: Source): Schema | undefined {
     if (this.isUnion(schema)) return schema
-    return this.options.inferDiscriminator ? this.inferUnion(schema) : undefined
+    return this.options.inferDiscriminator ? this.inferUnion(schema, at) : undefined
   }
 
   /**
    * A `oneOf` or `anyOf` of named schemas, with a discriminator from the first property that is
    * required in each member and has a different string `const` in each. Else `undefined`.
    */
-  inferUnion(schema: Schema): Schema | undefined {
+  inferUnion(schema: Schema, at: Source): Schema | undefined {
     const options = schema['oneOf'] ?? schema['anyOf']
     if (!is.array(options)) return undefined
-    const at = { file: this.file, pointer: '' }
     const members = (options as Schema[])
       .filter(option => option['type'] !== 'null')
       .map(option => this.named(this.view(option), at))
@@ -278,14 +293,19 @@ export class SchemaWalker {
     const mapping = discriminator['mapping']
     if (is.plainObject(mapping)) {
       for (const [value, ref] of Object.entries(mapping as Record<string, string>)) {
-        members[value] = pascal(ref.slice(ref.lastIndexOf('/') + 1))
+        const target = this.resolver.named(ref, at)
+        members[value] = target?.schema
+          ? this.typeName(target.name, target.schema)
+          : pascal(ref.slice(ref.lastIndexOf('/') + 1))
       }
     } else {
       for (const option of (schema['oneOf'] ?? schema['anyOf']) as Schema[]) {
         const target = this.named(option, at)
         if (!target) throw new ContractError('a union member must be a $ref', at)
         const constant = this.constantOf(target.schema, property)
-        members[constant ?? target.name] = pascal(target.name)
+        members[constant ?? target.name] = target.schema
+          ? this.typeName(target.name, target.schema)
+          : pascal(target.name)
       }
     }
     const type: UnionType = {
@@ -394,7 +414,7 @@ export class SchemaWalker {
         ? pascal(schema['title'])
         : `${parent}${pascal(prop)}`
     if (this.isEnum(schema)) return { kind: 'ref', name: this.addEnum(inlineName, schema, at).name }
-    const union = this.unionOf(schema)
+    const union = this.unionOf(schema, at)
     if (union) return { kind: 'ref', name: this.addUnion(inlineName, union, at).name }
     const options = schema['oneOf'] ?? schema['anyOf']
     if (is.array(options)) {
@@ -436,7 +456,7 @@ export class SchemaWalker {
     const codec = this.codecOf(schema)
     if (codec) return codec
     this.readNamed(name, schema, definition.source)
-    const typeName = pascal(name)
+    const typeName = this.typeName(name, schema)
     if (this.types.has(typeName)) return { kind: 'ref', name: typeName }
     return this.typeOf(schema, typeName, '', definition.source)
   }
