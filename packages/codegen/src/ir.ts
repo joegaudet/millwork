@@ -7,7 +7,7 @@ export interface Source {
 }
 
 /** The kind of a contract source. */
-export type SourceKind = 'openapi' | 'jsonapi' | 'graphql'
+export type SourceKind = 'openapi' | 'jsonapi' | 'graphql' | 'json-schema'
 
 /** What an object becomes (ADR 0015). */
 export type ObjectKind = 'entity' | 'shape' | 'value'
@@ -157,7 +157,7 @@ export interface Contract {
   readonly title: string
   readonly types: Map<string, NamedType>
   readonly operations: Operation[]
-  /** The source text, for mock validation (`openapi` document or GraphQL SDL). */
+  /** The source document: for mock validation (OpenAPI or GraphQL SDL), or the JSON Schema. */
   readonly document: unknown
   readonly file: string
 }

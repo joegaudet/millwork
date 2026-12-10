@@ -2,6 +2,8 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
+import is from '@sindresorhus/is'
+
 import { classify } from './classify.js'
 import { ALL_TARGETS, type Config } from './config.js'
 import { FILES, type Context } from './emit/context.js'
@@ -13,6 +15,7 @@ import { emitSchemas } from './emit/warp-drive.js'
 import { emitWire } from './emit/wire.js'
 import { ContractError, type Contract, type SourceKind } from './ir.js'
 import { readOpenApi } from './read/openapi.js'
+import { parseDocument } from './read/schema.js'
 
 /** The options of `generate` and `readContract`. */
 export interface GenerateOptions {
@@ -26,10 +29,30 @@ export interface GenerateOptions {
   format?: (text: string, path: string) => string | Promise<string>
 }
 
-/** The kind of a source from the config, or from its file name. */
-export function sourceKind(config: Config): SourceKind {
+/** The kind of a document from its keys, or `undefined`. */
+function kindOfContent(text: string, file: string): SourceKind | undefined {
+  let document: Record<string, unknown>
+  try {
+    document = parseDocument(text, file)
+  } catch {
+    return undefined
+  }
+  if ('openapi' in document) return 'openapi'
+  const data = document['data']
+  if ('__schema' in document || (is.plainObject(data) && '__schema' in data)) return 'graphql'
+  if ('$schema' in document) return 'json-schema'
+  return undefined
+}
+
+/**
+ * The kind of a source. An explicit `source.kind` always wins. Else the keys of `text` decide:
+ * `openapi`, `__schema` (GraphQL introspection) or `$schema` (JSON Schema). Else the file name.
+ */
+export function sourceKind(config: Config, text?: string): SourceKind {
   if (config.source.kind) return config.source.kind
   if (/\.(graphql|gql)$/.test(config.source.path)) return 'graphql'
+  const byContent = is.undefined(text) ? undefined : kindOfContent(text, config.source.path)
+  if (byContent) return byContent
   if (/\.json$/.test(config.source.path) && /introspection|schema/.test(config.source.path)) {
     return 'graphql'
   }
@@ -44,12 +67,15 @@ export async function readContract(
   const cwd = options.cwd ?? process.cwd()
   const read = options.read ?? ((path: string) => readFile(resolve(cwd, path), 'utf8'))
   const text = await read(config.source.path)
-  const kind = sourceKind(config)
+  const kind = sourceKind(config, text)
   const file = config.source.path.split('/').pop() ?? config.source.path
   let contract: Contract
   if (kind === 'graphql') {
     const { readGraphql } = await import('./read/graphql.js')
     contract = readGraphql(text, file, config)
+  } else if (kind === 'json-schema') {
+    const { readJsonSchema } = await import('./read/json-schema.js')
+    contract = readJsonSchema(text, file)
   } else {
     const { applyJsonApi } = await import('./read/jsonapi.js')
     contract = applyJsonApi(readOpenApi(text, file), kind === 'jsonapi')
@@ -92,7 +118,10 @@ export async function generate(
   }
   if (targets.has('warp-drive')) {
     const { emitNormalizers, emitRequests } = await import('./emit/normalizers.js')
-    if (contract.kind !== 'jsonapi') out.set('normalizers', emitNormalizers(ctx))
+    // A JSON:API contract needs no normalizers, and a JSON Schema has no operations (FR-6).
+    if (contract.kind !== 'jsonapi' && contract.kind !== 'json-schema') {
+      out.set('normalizers', emitNormalizers(ctx))
+    }
     out.set('requests', emitRequests(ctx))
   }
   const present = new Set([...out].filter(([, text]) => text !== undefined).map(([k]) => k))
