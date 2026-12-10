@@ -12,6 +12,7 @@ docs/site/workbench-footer.css
 # The skillsaw pages and the files that the skillsaw CLI writes. The CLI checks the bytes.
 docs/adr/
 docs/prd/
+docs/one-pagers/
 docs/index.html
 docs/tree.json
 docs/links.json
