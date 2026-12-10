@@ -48,7 +48,8 @@ function kindOfContent(text: string, file: string): SourceKind | undefined {
 
 /**
  * The kind of a source. An explicit `source.kind` always wins. Else the keys of `text` decide:
- * `openapi`, `__schema` (GraphQL introspection) or `$schema` (JSON Schema). Else the file name.
+ * `openapi`, `__schema` (GraphQL introspection), or `$schema`, `$defs`, `definitions` or
+ * `properties` (JSON Schema). Else the file name.
  */
 export function sourceKind(config: Config, text?: string): SourceKind {
   if (config.source.kind) return config.source.kind

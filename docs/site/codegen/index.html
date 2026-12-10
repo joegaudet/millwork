@@ -323,9 +323,10 @@ content.data.state // OrderState.Shipped</code></pre>
         <p class="eyebrow">Contracts</p>
         <h2>JSON Schema</h2>
         <p>
-          The reader takes a JSON Schema file in the 2020-12 or the draft-07 dialect. The
-          <code>$schema</code> key selects it. A file with no <code>$schema</code> needs
-          <code>kind: 'json-schema'</code>, and the reader then uses 2020-12.
+          The reader takes a JSON Schema file in the 2020-12 or the draft-07 dialect. A
+          <code>$schema</code>, <code>$defs</code>, <code>definitions</code> or
+          <code>properties</code> key selects it. <code>kind: 'json-schema'</code> selects it for
+          any file. With no <code>$schema</code>, the reader uses 2020-12.
         </p>
         <pre><code class="language-ts">export default defineConfig({
   source: { path: 'schemas/order.schema.json' },

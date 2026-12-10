@@ -72,5 +72,6 @@ describe('the CLI', () => {
     const help = sink.out.join('\n')
     expect(help).toContain('OpenAPI, JSON:API, GraphQL or JSON Schema')
     expect(help).toContain('each file that a JSON Schema $ref names')
+    expect(help).toContain('$schema, $defs, definitions or properties (JSON Schema)')
   })
 })

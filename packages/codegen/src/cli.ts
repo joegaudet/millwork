@@ -38,8 +38,9 @@ Usage:
   millwork-codegen explain [--config <file>]   Show how each type was classified, and why.
 
 With no source.kind in the config, codegen reads the file and decides by its keys: openapi,
-__schema (GraphQL introspection) or $schema (JSON Schema 2020-12 or draft-07). Warnings go to
-stderr. A contract error gives exit code 1.`
+__schema (GraphQL introspection), or $schema, $defs, definitions or properties (JSON Schema).
+JSON Schema can be 2020-12 or draft-07. Warnings go to stderr. A contract error gives exit
+code 1.`
 
 /** Reads the config: the `--config` file, or the first `millwork.config.*` in `cwd`. */
 export async function loadConfig(cwd: string, path?: string): Promise<Config> {

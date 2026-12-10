@@ -74,8 +74,9 @@ export default defineConfig({
 })
 ```
 
-- The `$schema` key selects the JSON Schema reader. Codegen reads 2020-12 and draft-07. With
-  no `$schema`, set `kind: 'json-schema'`; the reader then uses 2020-12.
+- A `$schema`, `$defs`, `definitions` or `properties` key selects the JSON Schema reader.
+  Codegen reads 2020-12 and draft-07. With no `$schema`, the reader uses 2020-12.
+  `kind: 'json-schema'` selects the reader for any file.
 - Each entry of `$defs` (2020-12) or `definitions` (draft-07) becomes a named type. The root
   schema becomes a type too. Its name is `x-millwork-name`, then `title`, then the file name.
 - A relative `$ref` (`./address.schema.json#/$defs/Address`) loads that file. A URL `$ref`, or
