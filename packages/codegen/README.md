@@ -2,7 +2,7 @@
 
 Generate the typed parts of the Ember Workbench from one API contract.
 
-One OpenAPI 3.0 or 3.1, JSON:API or GraphQL contract gives:
+One OpenAPI 3.0 or 3.1, JSON:API, GraphQL or JSON Schema (2020-12 or draft-07) contract gives:
 
 - **WarpDrive** resource schemas and record types (SchemaRecord, or legacy mode).
 - **Millwork** shape and value classes, with the contract rules.
@@ -10,6 +10,7 @@ One OpenAPI 3.0 or 3.1, JSON:API or GraphQL contract gives:
 - **[Formwright](https://ember-workbench.dev/ember-formwright/)** validators (Standard Schema).
 - **[harnessed](https://ember-workbench.dev/harnessed/)** factories, mock state and API harnesses.
 - Request builders, and for REST and GraphQL a handler that turns each response into JSON:API.
+  A JSON Schema has no operations, so it gives no requests and no API harnesses.
 
 **Guide:** [ember-workbench.dev/millwork/codegen](https://ember-workbench.dev/millwork/codegen/)
 
@@ -40,7 +41,7 @@ export default defineConfig({
 ```bash
 npx millwork-codegen            # write the files
 npx millwork-codegen --check    # fail when a file differs from the contract
-npx millwork-codegen --watch    # write again when the contract changes
+npx millwork-codegen --watch    # write again when the contract (or a file that it refs) changes
 npx millwork-codegen explain    # show how each type was classified, and why
 ```
 
@@ -51,7 +52,7 @@ A TypeScript config needs Node 22.18 or later. On an older Node, use `millwork.c
 
 | Key             | Use                                                                                          |
 | --------------- | -------------------------------------------------------------------------------------------- |
-| `source`        | `{ path, kind? }`. The kind comes from the file when you do not give it.                     |
+| `source`        | `{ path, kind? }`. With no kind, codegen reads the file and decides by its keys.             |
 | `out`           | The output directory. The default is `app/generated`.                                        |
 | `targets`       | The emitters: `warp-drive`, `millwork`, `real-enums`, `formwright`, `harnessed`.             |
 | `door`          | `'schema-record'` (the default) or `'legacy'`.                                               |
@@ -64,13 +65,35 @@ A TypeScript config needs Node 22.18 or later. On an older Node, use `millwork.c
 | `decorators`    | `'standard'` (the default), or `'legacy'` for Ember apps: `declare` fields and `http` mocks. |
 | `enumAccessors` | `false` removes the `@is()` accessors from the enum classes.                                 |
 
+## JSON Schema
+
+```ts
+export default defineConfig({
+  source: { path: 'schemas/order.schema.json' }, // or { kind: 'json-schema', path }
+  dates: '@millwork-ts/temporal',
+})
+```
+
+- The `$schema` key selects the JSON Schema reader. Codegen reads 2020-12 and draft-07. With
+  no `$schema`, set `kind: 'json-schema'`; the reader then uses 2020-12.
+- Each entry of `$defs` (2020-12) or `definitions` (draft-07) becomes a named type. The root
+  schema becomes a type too. Its name is `x-millwork-name`, then `title`, then the file name.
+- A relative `$ref` (`./address.schema.json#/$defs/Address`) loads that file. A URL `$ref`, or
+  a `$ref` out of the folder of the source file, stops the run.
+- A `oneOf` of named schemas becomes a union when one property is required in each member and
+  has a different `const` in each.
+- An object is an entity only with `x-millwork: entity` or `classify`.
+- Codegen warns on `if`, `then`, `else`, `patternProperties`, `prefixItems` and `$dynamicRef`,
+  and keeps the other rules of the field.
+
 ## Classification
 
 An object becomes an entity, a shape or a value, in this order:
 
 1. A mark: `x-millwork: entity | shape | value`, `@millwork(kind: ...)` in GraphQL, or `classify`.
 2. Entity: a JSON:API resource, a GraphQL type with `id: ID!`, or an object with `id` that a
-   response gives at the top level.
+   response gives at the top level. A JSON Schema has no responses, so only a mark makes an
+   entity.
 3. Value: each property is `readOnly`.
 4. Shape: every other object.
 

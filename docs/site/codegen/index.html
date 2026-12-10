@@ -15,7 +15,7 @@
     <title>Codegen · Millwork</title>
     <meta
       name="description"
-      content="Millwork codegen reads one OpenAPI, JSON:API or GraphQL contract. It writes the WarpDrive schemas, Millwork shapes and values, Real Enums, Formwright validators and Harnessed mocks."
+      content="Millwork codegen reads one OpenAPI, JSON:API, GraphQL or JSON Schema contract. It writes the WarpDrive schemas, Millwork shapes and values, Real Enums, Formwright validators and Harnessed mocks."
     />
     <link rel="canonical" href="https://ember-workbench.dev/millwork/codegen/" />
     <meta property="og:type" content="article" />
@@ -92,6 +92,7 @@
             <li><a href="#openapi">OpenAPI</a></li>
             <li><a href="#jsonapi">JSON:API</a></li>
             <li><a href="#graphql">GraphQL</a></li>
+            <li><a href="#json-schema">JSON Schema</a></li>
             <li><a href="#classify">How types are classified</a></li>
             <li><a href="#codec-map">Codec map</a></li>
           </ul>
@@ -316,6 +317,81 @@ const Store = useRecommendedStore({
 
 const { content } = await store.request(requests.order({ id: '1' }))
 content.data.state // OrderState.Shipped</code></pre>
+      </section>
+
+      <section id="json-schema">
+        <p class="eyebrow">Contracts</p>
+        <h2>JSON Schema</h2>
+        <p>
+          The reader takes a JSON Schema file in the 2020-12 or the draft-07 dialect. The
+          <code>$schema</code> key selects it. A file with no <code>$schema</code> needs
+          <code>kind: 'json-schema'</code>, and the reader then uses 2020-12.
+        </p>
+        <pre><code class="language-ts">export default defineConfig({
+  source: { path: 'schemas/order.schema.json' },
+  dates: '@millwork-ts/temporal',
+})</code></pre>
+        <ul>
+          <li>
+            Each entry of <code>$defs</code> (2020-12) or <code>definitions</code> (draft-07)
+            becomes a named type.
+          </li>
+          <li>
+            The root schema becomes a named type when it has <code>properties</code>,
+            <code>enum</code> or a union. Its name is <code>x-millwork-name</code>, then
+            <code>title</code>, then the file name before the first dot.
+          </li>
+          <li>
+            In draft-07, a schema with a <code>$ref</code> ignores its other keywords. In 2020-12,
+            the reader reads them.
+          </li>
+          <li>
+            A <code>oneOf</code> or <code>anyOf</code> of named schemas becomes a union when one
+            property is required in each member and has a different <code>const</code> in each.
+          </li>
+          <li>
+            An object is an entity only with <code>x-millwork: entity</code> or the
+            <code>classify</code> map. Other objects are shapes or values.
+          </li>
+          <li>
+            A field reads the first item of <code>examples</code> when it has no
+            <code>example</code>. The mock factory uses it.
+          </li>
+        </ul>
+        <h3>Many files</h3>
+        <p>
+          A relative <code>$ref</code> loads the file that it names, one time. A type from that file
+          gets a source with the file name. <code>--watch</code> watches each file.
+        </p>
+        <pre><code class="language-json">{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-millwork": "entity",
+  "properties": {
+    "id": { "type": "string" },
+    "shipTo": { "$ref": "./address.schema.json#/$defs/Address" }
+  }
+}</code></pre>
+        <ul>
+          <li>
+            A <code>$ref</code> to a URL, or to a file out of the folder of the source file, stops
+            the run. Codegen opens no network connection.
+          </li>
+          <li>
+            Two files that give the same type name stop the run. Give one an
+            <code>x-millwork-name</code>.
+          </li>
+          <li>
+            Codegen cannot keep <code>if</code>, <code>then</code>, <code>else</code>,
+            <code>patternProperties</code>, <code>prefixItems</code> and <code>$dynamicRef</code>.
+            It writes one warning with the JSON pointer, and the field keeps its other rules.
+          </li>
+        </ul>
+        <p>
+          A JSON Schema has no operations. Codegen writes no requests, no normalizers and no API
+          harnesses. The mocks file has the factories only. To make a form from a schema at run
+          time, see
+          <a href="https://ember-workbench.dev/ember-formwright/">Formwright</a> schema forms.
+        </p>
       </section>
 
       <section id="classify">
@@ -555,8 +631,16 @@ npx millwork-codegen --watch   # writes the files again when the contract change
         <h2>Known limits</h2>
         <ul>
           <li>Codegen does not support Swagger 2.0, AsyncAPI, Protobuf or gRPC.</li>
-          <li>Only local <code>$ref</code> values. Bundle a multi-file contract first.</li>
-          <li><code>oneOf</code> or <code>anyOf</code> with no discriminator is an error.</li>
+          <li>OpenAPI: only local <code>$ref</code> values. Bundle a multi-file contract first.</li>
+          <li>
+            JSON Schema: only local and relative file <code>$ref</code> values. Codegen does not
+            resolve <code>$id</code>, <code>$anchor</code> or URL refs, and does not read draft
+            2019-09 or drafts older than draft-07.
+          </li>
+          <li>
+            <code>oneOf</code> or <code>anyOf</code> with no discriminator is an error. In JSON
+            Schema, a <code>const</code> property can give the discriminator.
+          </li>
           <li>Codegen does not read the GraphQL operation documents and fragments of the app.</li>
           <li>A form for an entity validates its attributes. It does not validate relations.</li>
           <li>Codegen does not support a list of a custom codec in a shape.</li>
@@ -609,6 +693,7 @@ npx millwork-codegen --watch   # writes the files again when the contract change
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-handlebars.min.js"></script>
   </body>

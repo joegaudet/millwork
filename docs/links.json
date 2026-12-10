@@ -128,6 +128,13 @@
       "title": "Codegen writes standard or legacy decorators",
       "tracker": null
     },
+    "adr/0019-json-schema-walker": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0019-json-schema-walker/index.html",
+      "title": "Share the schema walker, and load the file graph before the walk",
+      "tracker": null
+    },
     "prd/2026-12-01-millwork-plan": {
       "kind": "prd",
       "onePager": null,
@@ -137,5 +144,5 @@
     }
   },
   "tracker": null,
-  "version": 1
+  "version": 2
 }
