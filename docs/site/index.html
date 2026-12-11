@@ -214,7 +214,14 @@
     <main class="container">
       <section id="why">
         <p class="eyebrow">Why</p>
-        <h2>Parse each field once, at the edge of the app</h2>
+        <h2>
+          Parse each field once, at the edge of the app<a
+            class="section-link"
+            href="#why"
+            aria-label="Link to “Parse each field once, at the edge of the app”"
+            >#</a
+          >
+        </h2>
         <p>
           A money field arrives as JSON. Each component that shows it repeats the same parse, float
           math and format. Parse it once, at the edge of the store. Then every component gets a real
@@ -289,7 +296,14 @@ order.total === order.total // true</code></pre>
 
       <section id="shapes-and-values">
         <p class="eyebrow">Two kinds of part</p>
-        <h2>Shapes and values</h2>
+        <h2>
+          Shapes and values<a
+            class="section-link"
+            href="#shapes-and-values"
+            aria-label="Link to “Shapes and values”"
+            >#</a
+          >
+        </h2>
         <p>
           A record is an entity: it has an id. The parts inside it do not. Millwork gives you two
           kinds, the same split as in
@@ -379,7 +393,14 @@ line.price = price.with({ label: 'Sale' })</code></pre>
 
       <section id="doors">
         <p class="eyebrow">Wire it up</p>
-        <h2>Use it with SchemaRecord or legacy models</h2>
+        <h2>
+          Use it with SchemaRecord or legacy models<a
+            class="section-link"
+            href="#doors"
+            aria-label="Link to “Use it with SchemaRecord or legacy models”"
+            >#</a
+          >
+        </h2>
         <p>
           Use SchemaRecord with JSON schemas, or keep the class form on a legacy-mode store. Both
           read the same codecs and the same shape classes.
@@ -442,7 +463,14 @@ export const OrderSchema = withDefaults(modelSchema('order', OrderFields))
 
       <section id="contract">
         <p class="eyebrow">One contract</p>
-        <h2>Generate the code from your API contract</h2>
+        <h2>
+          Generate the code from your API contract<a
+            class="section-link"
+            href="#contract"
+            aria-label="Link to “Generate the code from your API contract”"
+            >#</a
+          >
+        </h2>
         <p>
           Point <code>millwork-codegen</code> at an OpenAPI, JSON:API, GraphQL or JSON Schema
           contract. It writes the WarpDrive schemas and the Millwork shapes and values. It also
@@ -459,7 +487,14 @@ export const OrderSchema = withDefaults(modelSchema('order', OrderFields))
 
       <section id="packages">
         <p class="eyebrow">Packages</p>
-        <h2>One package for each peer library</h2>
+        <h2>
+          One package for each peer library<a
+            class="section-link"
+            href="#packages"
+            aria-label="Link to “One package for each peer library”"
+            >#</a
+          >
+        </h2>
         <p>
           Core has no dependencies on Ember or a peer library. Add a package only for the library
           that you already use. Each codec name is what a field puts in its schema.
@@ -634,7 +669,7 @@ export const OrderSchema = withDefaults(modelSchema('order', OrderFields))
 
       <section id="install">
         <p class="eyebrow">Get started</p>
-        <h2>Install</h2>
+        <h2>Install<a class="section-link" href="#install" aria-label="Link to “Install”">#</a></h2>
         <p>
           Add core and the WarpDrive adapter. Then add one package for each peer library. Register
           the adapter codecs before the store asks for its Transformations.
@@ -663,7 +698,14 @@ export default useLegacyStore({
 
       <section id="more">
         <p class="eyebrow">More</p>
-        <h2>Other Workbench tools</h2>
+        <h2>
+          Other Workbench tools<a
+            class="section-link"
+            href="#more"
+            aria-label="Link to “Other Workbench tools”"
+            >#</a
+          >
+        </h2>
         <p>
           Millwork is one of the tools on the
           <a href="https://ember-workbench.dev/">Ember Workbench</a>. For closed lists, such as an
