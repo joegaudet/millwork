@@ -262,6 +262,10 @@
   font-size: inherit;
 }
 
+.install + .install {
+  margin-top: 0.5rem;
+}
+
 .install-note {
   margin-top: 0.5rem;
   font-size: 0.85rem;
@@ -613,6 +617,11 @@ pre > code[class*='language-'] {
 
 .packages .codecs code {
   font-size: 0.8rem;
+}
+
+/* The text after the package grid. */
+.packages + * {
+  margin-top: var(--space-gap);
 }
 
 /* The two doors: side by side on a wide screen. */

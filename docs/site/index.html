@@ -124,7 +124,14 @@
             <span class="prompt" aria-hidden="true">$</span>
             <code>npm i @millwork-ts/core @millwork-ts/warp-drive</code>
           </div>
-          <p class="install-note">Then add a package for each peer library you use.</p>
+          <div class="install">
+            <span class="prompt" aria-hidden="true">$</span>
+            <code>npx @millwork-ts/cli add luxon</code>
+          </div>
+          <p class="install-note">
+            Then install a package for each peer library that you use, or copy the source of the
+            package into your app and own it.
+          </p>
         </div>
 
         <svg
@@ -673,6 +680,28 @@ export const OrderSchema = withDefaults(modelSchema('order', OrderFields))
             <p class="codecs"><code>wkt</code> <code>geohash</code></p>
           </article>
         </div>
+        <p>
+          As with shadcn/ui, you can own the code.
+          <code>npx @millwork-ts/cli add luxon</code> copies the source of
+          <code>@millwork-ts/luxon</code> into your app, so that you can change it. The copy still
+          uses <code>@millwork-ts/core</code> from npm. Register its codecs, and
+          <code>transformations()</code> gives them to the store.
+        </p>
+        <div class="grid">
+          <article>
+            <header>Copy it in</header>
+            <pre><code class="language-bash">$ npx @millwork-ts/cli add luxon
+Created app/millwork/luxon/index.ts</code></pre>
+          </article>
+          <article>
+            <header>Your copy, in the store</header>
+            <pre><code class="language-ts">// app/services/store.ts
+import { codecs as luxon } from 'my-app/millwork/luxon/index.ts'
+import { registerCodecs } from '@millwork-ts/warp-drive'
+
+registerCodecs(luxon)</code></pre>
+          </article>
+        </div>
       </section>
 
       <section id="install">
@@ -699,6 +728,32 @@ export default useLegacyStore({
   schemas: [OrderSchema],
   transformations: transformations(),
 })</code></pre>
+        <h3>Or copy the source in</h3>
+        <p>
+          To change a codec, copy its package into your app with the <code>millwork</code> CLI of
+          <code>@millwork-ts/cli</code>. The CLI is the <code>add</code> command of shadcn/ui, with
+          its options. It copies the source and each file that the source imports. Then it installs
+          <code>@millwork-ts/core</code> and the peer library. To update a copy, run
+          <code>add</code> again. It shows what changed, and updates the copies that you did not
+          change. It does not overwrite a change of yours without a question.
+        </p>
+        <div class="grid">
+          <pre><code class="language-bash"># copy it in
+npx @millwork-ts/cli add luxon
+# later: what changed
+npx @millwork-ts/cli add luxon --diff
+# take the new version
+npx @millwork-ts/cli add luxon --overwrite</code></pre>
+          <pre><code class="language-json">// millwork.json: the copies and their hashes
+{
+  "path": "app/millwork",
+  "files": { "luxon/index.ts": "44372df1…" }
+}</code></pre>
+        </div>
+        <p>
+          The guide section <a href="guide/#copy">Copy the source</a> has the options and the update
+          steps.
+        </p>
         <p>
           Then read the <a href="guide/">guide</a>, or browse the <a href="api/">API reference</a>.
         </p>
@@ -792,5 +847,6 @@ export default useLegacyStore({
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
   </body>
 </html>
