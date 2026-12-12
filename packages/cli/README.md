@@ -55,7 +55,7 @@ registerCodecs(luxon)
 The copies are TypeScript (`.ts`). Your app needs TypeScript and
 `@babel/plugin-transform-typescript`. If the peer library has no types of its own, install its
 types too, for example `@types/luxon`. The `quantity` copy imports `js-quantities`, which has
-no types. Add `declare module 'js-quantities'` to a `.d.ts` file of your app.
+no types, so the CLI also copies `js-quantities.d.ts`, the declaration of that module.
 
 ## Commands
 

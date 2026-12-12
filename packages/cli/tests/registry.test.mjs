@@ -116,6 +116,25 @@ test('add luxon copies the luxon codecs into app/millwork', async () => {
   assert.match(out, /registerCodecs/)
 })
 
+test('add quantity copies the declaration of js-quantities, which has no types of its own', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'millwork-app-'))
+  writeFileSync(join(cwd, 'package.json'), JSON.stringify({ name: 'my-app' }))
+  const code = await run(['add', 'quantity'], {
+    cwd,
+    registryDir: outDir,
+    isTTY: false,
+    stdout: () => {},
+    stderr: () => {},
+    install: () => {},
+  })
+  assert.equal(code, 0)
+  assert.ok(manifest.items.quantity.files.includes('quantity/js-quantities.d.ts'))
+  assert.equal(
+    readFileSync(join(cwd, 'app/millwork/quantity/js-quantities.d.ts'), 'utf8'),
+    read('packages/quantity/src/js-quantities.d.ts'),
+  )
+})
+
 /** The names in each `npx @millwork-ts/cli add …` command of a text. */
 const copyCommands = text =>
   [...text.matchAll(/npx @millwork-ts\/cli(?:@\S+)? add ([^\n`<#]+)/g)].map(match =>

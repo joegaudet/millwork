@@ -241,8 +241,8 @@ registerCodecs(luxon)</code></pre>
             <strong>TypeScript.</strong> The copies are <code>.ts</code> files. Your app needs
             TypeScript and <code>@babel/plugin-transform-typescript</code>. If a peer library has no
             types of its own, install its types, for example <code>@types/luxon</code>. The
-            <code>quantity</code> copy imports <code>js-quantities</code>, which has no types: add
-            <code>declare module 'js-quantities'</code> to a <code>.d.ts</code> file of your app.
+            <code>quantity</code> copy imports <code>js-quantities</code>, which has no types, so
+            the CLI also copies <code>js-quantities.d.ts</code>, the declaration of that module.
           </li>
         </ul>
         <h3><code>millwork.json</code></h3>
