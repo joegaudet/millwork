@@ -14,6 +14,11 @@ library. The packages are `@millwork-ts/temporal`, `@millwork-ts/luxon`,
 To generate the code from an API contract (OpenAPI, JSON:API, GraphQL or JSON Schema), use
 `@millwork-ts/codegen` (the `millwork-codegen` CLI) and `@millwork-ts/contract`.
 
+To own the source of a codec package, copy it into the app with `@millwork-ts/cli` (the
+`millwork` CLI): `npx @millwork-ts/cli add luxon` writes `app/millwork/luxon/`.
+`npx @millwork-ts/cli list` shows the names. A copy imports `@millwork-ts/core` from npm.
+Import the codecs from the copy, not from the npm package, and give them to `registerCodecs`.
+
 Guide: https://ember-workbench.dev/millwork/guide/
 Codegen guide: https://ember-workbench.dev/millwork/codegen/
 API reference: https://ember-workbench.dev/millwork/api/

@@ -8,6 +8,13 @@ A Millwork codec for colors with [culori](https://culorijs.org).
 pnpm add @millwork-ts/color @millwork-ts/core culori
 ```
 
+Or copy the source into your app, so that you can change it
+([Copy the source](https://ember-workbench.dev/millwork/guide/#copy)):
+
+```bash
+npx @millwork-ts/cli add color
+```
+
 ## Codecs
 
 | Codec   | Value                        | Raw                                 |

@@ -9,6 +9,13 @@ or a dayjs `Duration`, and writes it back.
 pnpm add @millwork-ts/core @millwork-ts/dayjs dayjs
 ```
 
+Or copy the source into your app, so that you can change it
+([Copy the source](https://ember-workbench.dev/millwork/guide/#copy)):
+
+```bash
+npx @millwork-ts/cli add dayjs
+```
+
 ## Plugins
 
 The codecs need the `utc`, `timezone` and `duration` plugins. This package calls `dayjs.extend`

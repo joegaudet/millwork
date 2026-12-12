@@ -9,6 +9,15 @@ native `Date`, a date-fns `Duration` or `Interval`, or a `TZDate`, and writes it
 pnpm add @millwork-ts/core @millwork-ts/date-fns date-fns
 ```
 
+Or copy the source into your app, so that you can change it
+([Copy the source](https://ember-workbench.dev/millwork/guide/#copy)). `date-fns-tz` also
+copies the main entry:
+
+```bash
+npx @millwork-ts/cli add date-fns
+npx @millwork-ts/cli add date-fns-tz   # the zoned codec, from /tz
+```
+
 For the zoned codec, also install `@date-fns/tz` and import from `@millwork-ts/date-fns/tz`:
 
 ```bash

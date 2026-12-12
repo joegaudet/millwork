@@ -9,6 +9,13 @@ A Millwork codec for units of measure with
 pnpm add @millwork-ts/quantity @millwork-ts/core js-quantities
 ```
 
+Or copy the source into your app, so that you can change it
+([Copy the source](https://ember-workbench.dev/millwork/guide/#copy)):
+
+```bash
+npx @millwork-ts/cli add quantity
+```
+
 ## Codecs
 
 | Codec      | Value                        | Raw                                              |

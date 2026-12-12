@@ -8,6 +8,13 @@ A Millwork codec for semantic versions with [semver](https://github.com/npm/node
 pnpm add @millwork-ts/semver @millwork-ts/core semver
 ```
 
+Or copy the source into your app, so that you can change it
+([Copy the source](https://ember-workbench.dev/millwork/guide/#copy)):
+
+```bash
+npx @millwork-ts/cli add semver
+```
+
 ## Codecs
 
 | Codec    | Value             | Raw              |

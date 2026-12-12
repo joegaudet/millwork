@@ -9,6 +9,13 @@ A Millwork codec for phone numbers with
 pnpm add @millwork-ts/phone @millwork-ts/core libphonenumber-js
 ```
 
+Or copy the source into your app, so that you can change it
+([Copy the source](https://ember-workbench.dev/millwork/guide/#copy)):
+
+```bash
+npx @millwork-ts/cli add phone
+```
+
 ## Codecs
 
 | Codec   | Value                                    | Raw                               |

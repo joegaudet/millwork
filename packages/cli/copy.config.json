@@ -1,0 +1,33 @@
+{
+  "command": "millwork",
+  "config": "millwork.json",
+  "path": "app/millwork",
+  "noun": "codec",
+  "sources": [
+    { "package": "packages/color", "items": { "color": "index.ts" } },
+    { "package": "packages/cron", "items": { "cron": "index.ts" } },
+    {
+      "package": "packages/date-fns",
+      "items": { "date-fns": "index.ts", "date-fns-tz": "tz.ts" }
+    },
+    { "package": "packages/dayjs", "items": { "dayjs": "index.ts" } },
+    { "package": "packages/decimal", "items": { "decimal": "index.ts" } },
+    { "package": "packages/dinero", "items": { "dinero": "index.ts" } },
+    {
+      "package": "packages/geo",
+      "items": { "geo": "index.ts", "geo-geohash": "geohash.ts", "geo-wkt": "wkt.ts" }
+    },
+    { "package": "packages/ip", "items": { "ip": "index.ts" } },
+    { "package": "packages/luxon", "items": { "luxon": "index.ts" } },
+    { "package": "packages/phone", "items": { "phone": "index.ts" } },
+    { "package": "packages/quantity", "items": { "quantity": "index.ts" } },
+    { "package": "packages/rrule", "items": { "rrule": "index.ts" } },
+    { "package": "packages/semver", "items": { "semver": "index.ts" } },
+    { "package": "packages/temporal", "items": { "temporal": "index.ts" } }
+  ],
+  "notes": [
+    {
+      "text": "Import the codecs from your copy, not from the npm package. For a store, give them to registerCodecs() before transformations() runs (https://ember-workbench.dev/millwork/guide/#copy)."
+    }
+  ]
+}

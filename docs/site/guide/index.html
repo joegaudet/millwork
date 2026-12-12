@@ -85,6 +85,7 @@
           <p class="eyebrow">Getting started</p>
           <ul>
             <li><a href="#install">Install</a></li>
+            <li><a href="#copy">Copy the source</a></li>
             <li><a href="#terms">Shapes and values</a></li>
           </ul>
           <p class="eyebrow">Codecs</p>
@@ -136,6 +137,187 @@ pnpm add @millwork-ts/temporal temporal-polyfill</code></pre>
           The WarpDrive adapter works with WarpDrive and ember-data 5.8 or later. Core and every
           codec package import nothing from Ember or WarpDrive, so you can use the codecs anywhere.
         </p>
+      </section>
+
+      <section id="copy">
+        <p class="eyebrow">Getting started</p>
+        <h2>Copy the source</h2>
+        <p>
+          Most apps install the codec packages from npm, and get each fix with an update. To change
+          a codec, for example to read a different wire form, copy its package into your app, as
+          with shadcn/ui. The <code>millwork</code> command of <code>@millwork-ts/cli</code> writes
+          the source into your app. Then you own it.
+        </p>
+        <pre><code class="language-bash">npx @millwork-ts/cli add luxon
+# Created app/millwork/luxon/index.ts</code></pre>
+        <p>
+          The command copies the package and each file that it imports. A copy keeps the folder
+          layout of the package, so its relative imports work with no change. Then the command
+          installs the npm packages that the copy imports and your app does not have:
+          <code>@millwork-ts/core</code> and the peer library, here <code>luxon</code>. It uses the
+          package manager that your lockfile names. <code>npx @millwork-ts/cli list</code> shows the
+          names. <code>--all</code> copies all of them.
+        </p>
+        <div class="table-wrap">
+          <table class="striped">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Copies</th>
+                <th scope="col">Installs</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>temporal</code></td>
+                <td><code>@millwork-ts/temporal</code></td>
+                <td>
+                  Core only. Install <code>temporal-polyfill</code> if the browser has no
+                  <code>Temporal</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>luxon</code>, <code>dayjs</code></td>
+                <td><code>@millwork-ts/luxon</code>, <code>@millwork-ts/dayjs</code></td>
+                <td><code>luxon</code>, <code>dayjs</code></td>
+              </tr>
+              <tr>
+                <td><code>date-fns</code>, <code>date-fns-tz</code></td>
+                <td>
+                  <code>@millwork-ts/date-fns</code>, and its <code>/tz</code> entry.
+                  <code>date-fns-tz</code> also copies <code>date-fns</code>.
+                </td>
+                <td><code>date-fns</code>, and <code>@date-fns/tz</code> for <code>/tz</code></td>
+              </tr>
+              <tr>
+                <td><code>dinero</code></td>
+                <td><code>@millwork-ts/dinero</code></td>
+                <td><code>dinero.js</code></td>
+              </tr>
+              <tr>
+                <td><code>decimal</code></td>
+                <td><code>@millwork-ts/decimal</code></td>
+                <td>Core only. You give <code>decimalCodec</code> your decimal library.</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>phone</code>, <code>color</code>, <code>quantity</code>,
+                  <code>semver</code>, <code>ip</code>, <code>rrule</code>, <code>cron</code>
+                </td>
+                <td>The package with the same name</td>
+                <td>Its peer library</td>
+              </tr>
+              <tr>
+                <td><code>geo</code>, <code>geo-wkt</code>, <code>geo-geohash</code></td>
+                <td>
+                  <code>@millwork-ts/geo</code>, or only its <code>/wkt</code> or
+                  <code>/geohash</code> entry
+                </td>
+                <td><code>betterknown</code>, <code>ngeohash</code>, or only the one peer</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Import the codecs from your copy, not from the npm package, and register them:</p>
+        <pre><code class="language-ts">// app/services/store.ts
+import { codecs as luxon } from 'my-app/millwork/luxon/index.ts'
+import { registerCodecs } from '@millwork-ts/warp-drive'
+
+registerCodecs(luxon)</code></pre>
+        <ul>
+          <li>
+            <strong>Core stays on npm.</strong> A copy imports <code>defineCodec</code> and the date
+            parsers from <code>@millwork-ts/core</code>. The codecs and the shapes of an app must
+            use one core, so the CLI does not copy it. The CLI does not copy
+            <code>@millwork-ts/warp-drive</code> either. CI tests the adapter with each new
+            WarpDrive version, and you get those fixes with an update.
+          </li>
+          <li>
+            <strong>The rules stay the same.</strong> A changed copy still makes each codec with
+            <code>defineCodec</code>, and its values stay immutable. See
+            <a href="#own-codec">Write a codec</a>.
+          </li>
+          <li>
+            <strong>TypeScript.</strong> The copies are <code>.ts</code> files. Your app needs
+            TypeScript and <code>@babel/plugin-transform-typescript</code>. If a peer library has no
+            types of its own, install its types, for example <code>@types/luxon</code>. The
+            <code>quantity</code> copy imports <code>js-quantities</code>, which has no types, so
+            the CLI also copies <code>js-quantities.d.ts</code>, the declaration of that module.
+          </li>
+        </ul>
+        <h3><code>millwork.json</code></h3>
+        <p>
+          The first <code>add</code> writes <code>millwork.json</code> at the root of your app: the
+          folder of the copies, and a hash of each file that it wrote. With the hashes, a later
+          <code>add</code> knows a changed copy from an unchanged copy. Commit it with the copies.
+          <code>millwork.config.ts</code> is a different file: the config of
+          <a href="../codegen/">codegen</a>.
+        </p>
+        <pre><code class="language-json">{
+  "path": "app/millwork",
+  "files": { "luxon/index.ts": "44372df1…" }
+}</code></pre>
+        <p>
+          To put the copies in a different folder, use <code>--path</code> on the first run. After
+          that, <code>--path</code> must agree with the path in the file. To move the copies, move
+          the files and change <code>path</code>.
+        </p>
+        <h3>Update a copy</h3>
+        <p>
+          Your copies do not change when Millwork changes. To update a copy, run <code>add</code>
+          again with the new version. The command updates each copy that you did not change. It does
+          not overwrite a copy that you changed: it asks, or it keeps your file and tells you.
+        </p>
+        <pre><code class="language-bash"># the files that change
+npx @millwork-ts/cli@latest add luxon --dry-run
+# the change to one file
+npx @millwork-ts/cli@latest add luxon --diff index.ts
+# use the new version
+npx @millwork-ts/cli@latest add luxon --overwrite</code></pre>
+        <div class="table-wrap">
+          <table class="striped">
+            <thead>
+              <tr>
+                <th scope="col">Option</th>
+                <th scope="col">What it does</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>--path &lt;path&gt;</code></td>
+                <td>The folder of the copies. The default is <code>app/millwork</code>.</td>
+              </tr>
+              <tr>
+                <td><code>--cwd &lt;cwd&gt;</code></td>
+                <td>The folder of your app. The default is the current folder.</td>
+              </tr>
+              <tr>
+                <td><code>--all</code></td>
+                <td>Copy all the codec packages.</td>
+              </tr>
+              <tr>
+                <td><code>--yes</code></td>
+                <td>Do not ask. Files that you changed stay as they are.</td>
+              </tr>
+              <tr>
+                <td><code>--overwrite</code></td>
+                <td>Overwrite the files that exist.</td>
+              </tr>
+              <tr>
+                <td><code>--dry-run</code></td>
+                <td>Show the changes, and write nothing.</td>
+              </tr>
+              <tr>
+                <td><code>--diff [file]</code></td>
+                <td>Show the diffs: the first five changed files, or the named file.</td>
+              </tr>
+              <tr>
+                <td><code>--view [file]</code></td>
+                <td>Show the files of this version: the first five, or the named file.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section id="terms">
@@ -1265,5 +1447,6 @@ registerCodecs({ temperature })
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
   </body>
 </html>

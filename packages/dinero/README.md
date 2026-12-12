@@ -8,6 +8,13 @@ Millwork codecs for money as [dinero.js](https://dinerojs.com) v2 objects.
 pnpm add @millwork-ts/dinero @millwork-ts/core dinero.js
 ```
 
+Or copy the source into your app, so that you can change it
+([Copy the source](https://ember-workbench.dev/millwork/guide/#copy)):
+
+```bash
+npx @millwork-ts/cli add dinero
+```
+
 ## Codecs
 
 | Codec    | Value                                | Raw                    |

@@ -50,6 +50,18 @@ npx millwork-codegen          # write app/generated
 npx millwork-codegen --check  # in CI: fail when a file differs from the contract
 ```
 
+## Copy the source
+
+Install a codec package from npm, or copy its source into your app and own it, as with
+shadcn/ui. The copy uses `@millwork-ts/core` from npm. `add` again updates a copy that you did
+not change. See [`@millwork-ts/cli`](packages/cli) and the
+[guide](https://ember-workbench.dev/millwork/guide/#copy).
+
+```bash
+npx @millwork-ts/cli add luxon  # write app/millwork/luxon, install @millwork-ts/core and luxon
+npx @millwork-ts/cli list       # the codec packages that you can copy
+```
+
 ## Packages
 
 | Package                                          | Peer library                             | Codecs                                                                        |
@@ -58,6 +70,7 @@ npx millwork-codegen --check  # in CI: fail when a file differs from the contrac
 | [`@millwork-ts/warp-drive`](packages/warp-drive) | `@warp-drive/core` 5.8 or later          | Transformations, schema fields, `checkout`, `@attr` transforms                |
 | [`@millwork-ts/codegen`](packages/codegen)       | none (a dev tool)                        | the `millwork-codegen` CLI: contract to code                                  |
 | [`@millwork-ts/contract`](packages/contract)     | none                                     | run-time helpers for generated code                                           |
+| [`@millwork-ts/cli`](packages/cli)               | none (a dev tool)                        | the `millwork` CLI: copy the source of a codec package into your app          |
 | [`@millwork-ts/temporal`](packages/temporal)     | `temporal-polyfill` (optional)           | `date`, `time`, `datetime`, `zoned-datetime`, `duration`, `interval` and more |
 | [`@millwork-ts/luxon`](packages/luxon)           | `luxon`                                  | the same date codecs                                                          |
 | [`@millwork-ts/date-fns`](packages/date-fns)     | `date-fns`, `@date-fns/tz`               | `date`, `datetime`, `epoch`, `duration`, `interval`, `zoned-datetime`         |

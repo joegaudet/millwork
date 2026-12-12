@@ -17,6 +17,8 @@ export default tseslint.config(
       'scripts/release-kit/**',
       // The copy of buildIndex from the Scribe bundle (scripts/scribe-palette/sync.mjs).
       'scripts/scribe-palette/build-index.mjs',
+      // The copies that the CLI gives, built from packages/*/src (packages/cli/lib/build-registry.mjs).
+      'packages/cli/registry/**',
     ],
   },
   js.configs.recommended,
@@ -57,6 +59,8 @@ export default tseslint.config(
       'packages/*/tests/**/*.tsx',
       'scripts/*.mjs',
       'scripts/scribe-palette/*.mjs',
+      // The copy CLI: plain Node ES modules, with no build step.
+      'packages/cli/**/*.mjs',
       // A command stub outside dist.
       'packages/*/bin/*.js',
       // The Ember addon's entry points: plain JS that Ember's build loads.
@@ -84,6 +88,14 @@ export default tseslint.config(
     files: ['scripts/*.mjs', 'scripts/scribe-palette/*.mjs'],
     languageOptions: {
       globals: { console: 'readonly', fetch: 'readonly', process: 'readonly' },
+    },
+  },
+  {
+    // The copy engine (packages/cli/lib) is the same file in each Workbench library: give it
+    // the Node globals, do not change it.
+    files: ['packages/cli/**/*.mjs'],
+    languageOptions: {
+      globals: { console: 'readonly', process: 'readonly' },
     },
   },
 )

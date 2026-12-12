@@ -9,6 +9,13 @@ Millwork codecs for IP addresses and CIDR ranges with
 pnpm add @millwork-ts/ip @millwork-ts/core ipaddr.js
 ```
 
+Or copy the source into your app, so that you can change it
+([Copy the source](https://ember-workbench.dev/millwork/guide/#copy)):
+
+```bash
+npx @millwork-ts/cli add ip
+```
+
 ## Codecs
 
 | Codec  | Value                                    | Raw                      |

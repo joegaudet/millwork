@@ -9,6 +9,13 @@ luxon `DateTime`, `Duration` or `Interval`, and writes it back.
 pnpm add @millwork-ts/core @millwork-ts/luxon luxon
 ```
 
+Or copy the source into your app, so that you can change it
+([Copy the source](https://ember-workbench.dev/millwork/guide/#copy)):
+
+```bash
+npx @millwork-ts/cli add luxon
+```
+
 ## Codecs
 
 Each codec is a named export. The `codecs` record has each codec two times: with its kind as the
