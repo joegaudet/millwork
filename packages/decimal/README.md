@@ -12,6 +12,13 @@ Install one of the three libraries.
 pnpm add @millwork-ts/decimal @millwork-ts/core decimal.js
 ```
 
+Or copy the source into your app, so that you can change it
+([Copy the source](https://ember-workbench.dev/millwork/guide/#copy)):
+
+```bash
+npx @millwork-ts/cli add decimal
+```
+
 ## Codecs
 
 This package has one factory, `decimalCodec(lib)`. Give it the `Decimal`, `Big` or `BigNumber`

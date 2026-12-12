@@ -8,6 +8,13 @@ A Millwork codec for RFC 5545 recurrence rules with [rrule](https://github.com/j
 pnpm add @millwork-ts/rrule @millwork-ts/core rrule
 ```
 
+Or copy the source into your app, so that you can change it
+([Copy the source](https://ember-workbench.dev/millwork/guide/#copy)):
+
+```bash
+npx @millwork-ts/cli add rrule
+```
+
 ## Codecs
 
 | Codec   | Value                    | Raw                                                    |

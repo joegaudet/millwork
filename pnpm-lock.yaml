@@ -246,6 +246,8 @@ importers:
         specifier: ^8.3.0
         version: 8.4.0(@types/node@26.6.11)(esbuild@0.27.7)(terser@5.51.4)(yaml@2.9.1)
 
+  packages/cli: {}
+
   packages/codegen:
     dependencies:
       '@sindresorhus/is':

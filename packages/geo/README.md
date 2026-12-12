@@ -11,6 +11,16 @@ Install the peer of each codec that you use.
 pnpm add @millwork-ts/geo @millwork-ts/core betterknown ngeohash
 ```
 
+Or copy the source into your app, so that you can change it
+([Copy the source](https://ember-workbench.dev/millwork/guide/#copy)). To copy one
+entry and install only its peer, name it:
+
+```bash
+npx @millwork-ts/cli add geo            # both codecs
+npx @millwork-ts/cli add geo-wkt        # wkt only
+npx @millwork-ts/cli add geo-geohash    # geohash only
+```
+
 ## Entry points
 
 | Entry                      | Codecs                     | Peers                     |

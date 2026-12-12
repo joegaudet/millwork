@@ -8,6 +8,13 @@ A Millwork codec for cron expressions with [croner](https://github.com/Hexagon/c
 pnpm add @millwork-ts/cron @millwork-ts/core croner
 ```
 
+Or copy the source into your app, so that you can change it
+([Copy the source](https://ember-workbench.dev/millwork/guide/#copy)):
+
+```bash
+npx @millwork-ts/cli add cron
+```
+
 ## Codecs
 
 | Codec  | Value                                              | Raw             |

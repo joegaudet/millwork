@@ -10,6 +10,13 @@ package does not drop digits.
 pnpm add @millwork-ts/core @millwork-ts/temporal
 ```
 
+Or copy the source into your app, so that you can change it
+([Copy the source](https://ember-workbench.dev/millwork/guide/#copy)):
+
+```bash
+npx @millwork-ts/cli add temporal
+```
+
 The codecs use the global `Temporal`. Firefox 139+ and Chrome 144+ have it. For other browsers
 and for Node 22, install the polyfill and import it one time, before the app reads data:
 
